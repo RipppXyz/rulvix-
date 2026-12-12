@@ -24,13 +24,13 @@
 -keepclassmembers class <2>$<3> {
     kotlinx.serialization.KSerializer serializer(...);
 }
--keep @kotlinx.serialization.Serializable class com.euthopiar.** { *; }
--keep class com.euthopiar.**$Companion { *; }
--keep class com.euthopiar.**$$serializer { *; }
+-keep @kotlinx.serialization.Serializable class com.rulvix.** { *; }
+-keep class com.rulvix.**$Companion { *; }
+-keep class com.rulvix.**$$serializer { *; }
 
 # Keep Room Entities & DAOs
--keep @androidx.room.Entity class com.euthopiar.** { *; }
--keep @androidx.room.Dao interface com.euthopiar.** { *; }
+-keep @androidx.room.Entity class com.rulvix.** { *; }
+-keep @androidx.room.Dao interface com.rulvix.** { *; }
 
 # Suppress benign OkHttp / Conscrypt /BouncyCastle / JSR-305 warnings
 -dontwarn org.conscrypt.**

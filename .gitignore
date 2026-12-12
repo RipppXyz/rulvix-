@@ -38,13 +38,11 @@ release_dist/
 scratch/
 tools/
 scripts/
-docs/
 .agent-context/
 .agents/
 .cursorrules
 AI_RULES.md
 GEMINI.md
-CLAUDE.md
 TV_MIGRATION_BLUEPRINT.md
 .kotlin/
 test_eups_repo/
@@ -66,3 +64,8 @@ Refrence Nuviou/
 Refrence Nuviou/**
 Refrence Nuviou/NuvioMobile/
 Refrence Nuviou/NuvioMobile
+
+# Secrets / local config (never commit)
+.env
+*.pem
+keystore.properties

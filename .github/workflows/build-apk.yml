@@ -1,12 +1,13 @@
 name: Build APK
 
+# Auto build on every push (version bumps itself from the run number) + manual run from Actions tab.
 on:
-  workflow_dispatch:
   push:
     branches: [ main, master ]
+  workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write   # needed to publish GitHub Releases (the in-app updater reads them)
 
 concurrency:
   group: build-apk-${{ github.ref }}
@@ -49,11 +50,14 @@ jobs:
             echo "KEYSTORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
             echo "KEY_ALIAS=${{ secrets.KEY_ALIAS }}" >> "$GITHUB_ENV"
             echo "KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "HAS_KEYSTORE=true" >> "$GITHUB_ENV"
           else
-            echo "::warning::KEYSTORE_BASE64 secret not set - APK will be signed with a temporary debug key (reinstall needed between builds)."
+            echo "::warning::KEYSTORE_BASE64 secret not set - APK is signed with a throwaway debug key, so no GitHub Release will be published (in-app updates need a stable signing key)."
           fi
 
       - name: Build release APK
+        env:
+          APP_RUN_NUMBER: ${{ github.run_number }}
         run: |
           chmod +x gradlew
           ./gradlew :app:assembleRelease --no-daemon --stacktrace
@@ -66,7 +70,21 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: euthopiar-apk
+          name: Rulvix-apk-v2.0.${{ github.run_number }}
           path: app/build/outputs/apk/release/*.apk
           retention-days: 30
           if-no-files-found: error
+
+      # Releases are what the in-app updater ("Download Now") reads. They are only published when a
+      # stable signing key is configured, otherwise users could not install the update over the old app.
+      - name: Publish GitHub Release
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="2.0.${{ github.run_number }}"
+          cp app/build/outputs/apk/release/*.apk "Rulvix-v${VERSION}.apk"
+          gh release create "v${VERSION}" "Rulvix-v${VERSION}.apk" \
+            --title "Rulvix- v${VERSION}" \
+            --generate-notes \
+            --target "${{ github.sha }}"

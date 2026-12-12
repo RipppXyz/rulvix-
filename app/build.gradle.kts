@@ -7,15 +7,17 @@ plugins {
 }
 
 android {
-    namespace = "com.euthopiar"
+    namespace = "com.rulvix"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.euthopiar"
+        applicationId = "com.rulvix"
         minSdk = 26
         targetSdk = 35
-        versionCode = 20
-        versionName = "1.8.1"
+        // CI bumps these automatically: APP_RUN_NUMBER = GitHub Actions run number.
+        val runNumber = System.getenv("APP_RUN_NUMBER")?.toIntOrNull() ?: 0
+        versionCode = 100 + runNumber
+        versionName = if (runNumber > 0) "2.0.$runNumber" else "2.0.0"
 
         // Keep only the ABIs real phones use (drops x86/x86_64 -> smaller APK)
         ndk {
