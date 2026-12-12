@@ -324,15 +324,6 @@ fun getAllSettingsSearchEntries(): List<SettingsSearchEntry> = listOf(
         icon = Icons.Outlined.Security
     ),
     SettingsSearchEntry(
-        id = "creator_gifts",
-        title = "Creator Gift Box",
-        description = "Unwrap creator gifts, redeem gift codes, supporter perks, custom avatars and pixel art scenes",
-        category = SettingsCategory.Ecosystem,
-        page = SettingsPage.Gifts,
-        keywords = listOf("gift", "gifts", "code", "redeem", "avatar", "pixel", "supporter", "coffee", "bmac"),
-        icon = Icons.Outlined.CardGiftcard
-    ),
-    SettingsSearchEntry(
         id = "bmac_supporters_wall",
         title = "BMAC Supporters Wall",
         description = "View Buy Me a Coffee members and donators supporting Euthopiar",

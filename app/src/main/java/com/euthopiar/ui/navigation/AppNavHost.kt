@@ -329,7 +329,7 @@ fun AppNavHost(
     val firstRunCompleted by preferencesRepository.firstRunCompleted.collectAsState(initial = null)
     val isAmoledMode by preferencesRepository.amoledMode.collectAsState(initial = true)
     val isUiBlurEnabled by preferencesRepository.uiBlurEnabled.collectAsState(initial = true)
-    val glassStyle by preferencesRepository.glassStyle.collectAsState(initial = com.euthopiar.data.preferences.GlassStyle.LIQUID)
+    val glassStyle by preferencesRepository.glassStyle.collectAsState(initial = com.euthopiar.data.preferences.GlassStyle.FROSTED)
     val giftManager = remember(context) { com.euthopiar.data.gifts.GiftManager.getInstance(context) }
     val giftEntitlements by giftManager.entitlements.collectAsState()
     val pendingEquipPromptGrant by giftManager.pendingEquipPromptGrant.collectAsState()
@@ -758,7 +758,7 @@ fun AppNavHost(
                 HomeScreen(
                     registry = registry,
                     liquidBackdropController = if (captureLiquidBackdrop && isHomeActiveRoute) liquidBackdropController else null,
-                    onOpenGiftBox = { navController.navigateSafely("settings/gifts") },
+                    onOpenGiftBox = null,
                     modifier = Modifier
                         .fillMaxSize()
                         .hazeSource(state = navbarHazeState),

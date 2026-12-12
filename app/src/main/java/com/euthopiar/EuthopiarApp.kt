@@ -26,6 +26,9 @@ import kotlinx.coroutines.launch
 import okio.Path.Companion.toOkioPath
 import java.util.concurrent.TimeUnit
 
+/** Minimum gap between automatic plugin-repo syncs. */
+private const val PLUGIN_AUTO_SYNC_INTERVAL_MS = 60L * 60L * 1000L
+
 class EuthopiarApp : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
@@ -140,6 +143,66 @@ class EuthopiarApp : Application(), SingletonImageLoader.Factory {
             try {
                 com.euthopiar.data.cache.AppCacheManager.runAutomaticMaintenance(this@EuthopiarApp)
             } catch (_: Exception) {}
+        }
+
+        // Battery-friendly plugin auto-sync: no WorkManager, alarms or background services.
+        // It only checks when an activity comes to the foreground and runs at most once per hour.
+        registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityStarted(activity: android.app.Activity) { maybeAutoSyncPlugins() }
+            override fun onActivityCreated(activity: android.app.Activity, savedInstanceState: android.os.Bundle?) {}
+            override fun onActivityResumed(activity: android.app.Activity) {}
+            override fun onActivityPaused(activity: android.app.Activity) {}
+            override fun onActivityStopped(activity: android.app.Activity) {}
+            override fun onActivitySaveInstanceState(activity: android.app.Activity, outState: android.os.Bundle) {}
+            override fun onActivityDestroyed(activity: android.app.Activity) {}
+        })
+    }
+
+    private val pluginAutoSyncRunning = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    private fun maybeAutoSyncPlugins() {
+        val sp = getSharedPreferences("euthopiar_plugin_autosync", Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val lastAttempt = sp.getLong("last_attempt_ms", 0L)
+        val elapsed = now - lastAttempt
+        if (lastAttempt > 0L && elapsed >= 0L && elapsed < PLUGIN_AUTO_SYNC_INTERVAL_MS) return
+        if (!pluginAutoSyncRunning.compareAndSet(false, true)) return
+        sp.edit().putLong("last_attempt_ms", now).apply()
+
+        CoroutineScope(Dispatchers.IO).launch {
+            var success = false
+            try {
+                delay(3_000L) // let startup settle first
+                val prefsRepo = PreferencesRepository.getInstance(this@EuthopiarApp)
+                val service = PluginRepositoryService.getInstance(this@EuthopiarApp)
+                val official = PluginRepositoryService.OFFICIAL_REPO_URL
+                val existing = prefsRepo.repositoryUrls.first().filter { it.isNotBlank() }
+                if (existing.none { com.euthopiar.core.js.isOfficialEuthopiarRepo(it) }) {
+                    prefsRepo.addRepositoryUrl(official)
+                }
+                val urls = (listOf(official) + existing).distinct()
+                for (url in urls) {
+                    if (service.installAllFromRepo(url) >= 0) success = true
+                }
+                if (success) {
+                    // Make sure a provider is active so playback works right away on a fresh install
+                    val saved = prefsRepo.activeProvider.first()
+                    if (saved.isBlank() || PluginRegistry.Default.getPlugin(saved) == null) {
+                        val firstPublic = service.getInstalledPublicPlugins().firstOrNull { it.isEnabled }
+                        if (firstPublic != null) {
+                            PluginRegistry.Default.setActivePlugin(firstPublic.name)
+                            prefsRepo.setActiveProvider(firstPublic.name)
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+            } finally {
+                if (!success) {
+                    // Offline / failed: retry on a later foreground in ~10 minutes instead of waiting a full hour
+                    sp.edit().putLong("last_attempt_ms", now - PLUGIN_AUTO_SYNC_INTERVAL_MS + 10L * 60L * 1000L).apply()
+                }
+                pluginAutoSyncRunning.set(false)
+            }
         }
     }
 

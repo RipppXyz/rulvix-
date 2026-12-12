@@ -195,13 +195,11 @@ fun OnboardingScreen(
     val preferenceAmoled by preferencesRepository.amoledMode.collectAsState(initial = isSystemAmoled)
 
     // Current page: 0 = Welcome, 1 = Profile, 2 = Customize
-    var currentPage by remember { mutableIntStateOf(0) }
-    var previousPage by remember { mutableIntStateOf(0) }
+    var currentPage by remember { mutableIntStateOf(1) }
+    var previousPage by remember { mutableIntStateOf(1) }
     val syncManager = remember { SupabaseSyncManager.getInstance(context) }
     val giftManager = remember { com.euthopiar.data.gifts.GiftManager.getInstance(context) }
     val activeSession by syncManager.sessionFlow.collectAsState()
-    var isSigningInWithGoogle by remember { mutableStateOf(false) }
-    var googleSignInError by remember { mutableStateOf<String?>(null) }
 
     // Page 2: Profile Creation State
     var profileName by remember { mutableStateOf("") }
@@ -297,8 +295,8 @@ fun OnboardingScreen(
         }
     }
 
-    BackHandler(enabled = currentPage > 0) {
-        if (currentPage > 0) {
+    BackHandler(enabled = currentPage > 1) {
+        if (currentPage > 1) {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             navigateToPage(currentPage - 1)
         }
@@ -329,8 +327,8 @@ fun OnboardingScreen(
             ) {
                 Box(modifier = Modifier.widthIn(max = 480.dp)) {
                     OnboardingProgressBar(
-                        currentStep = currentPage + 1,
-                        totalSteps = 3,
+                        currentStep = currentPage,
+                        totalSteps = 2,
                     )
                 }
             }
@@ -344,7 +342,7 @@ fun OnboardingScreen(
             ) {
                 Box(modifier = Modifier.widthIn(max = 480.dp)) {
                     OnboardingTopRow(
-                        showBackButton = currentPage > 0,
+                        showBackButton = currentPage > 1,
                         onBack = {
                             executeDebounced {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -398,67 +396,6 @@ fun OnboardingScreen(
                 label = "onboardingPageTransition",
             ) { targetPage ->
                 when (targetPage) {
-                    0 -> OnboardingPage1Welcome(
-                        isActive = currentPage == 0,
-                        topRowPosters = postersState.topRowPosters,
-                        bottomRowPosters = postersState.bottomRowPosters,
-                        isLoading = postersState.isLoading,
-                        isSigningIn = isSigningInWithGoogle,
-                        signInError = googleSignInError,
-                        onGoogleSignIn = {
-                            val act = context.findActivity()
-                            if (act != null) {
-                                googleSignInError = null
-                                isSigningInWithGoogle = true
-                                coroutineScope.launch {
-                                    val res = syncManager.signInWithGoogle(act)
-                                    if (res.isSuccess) {
-                                        val session = res.getOrThrow()
-                                        signedInEmail = session.email
-                                        val currentEnt = giftManager.entitlements.value
-                                        if (currentEnt.verifiedAtMs <= 0L || currentEnt.userId != session.userId) {
-                                            runCatching {
-                                                giftManager.syncWithServer(
-                                                    giftClient = syncManager.giftClient,
-                                                    expectedUserId = session.userId,
-                                                    forceRefresh = true
-                                                )
-                                            }
-                                        }
-                                        val restoredPrimary = profileManager.profiles.value.firstOrNull { it.id == "default_user" }
-                                        val restoredName = restoredPrimary?.name?.takeIf { it.isNotBlank() && it != "Primary" }
-                                            ?: session.displayName
-                                            ?: session.email?.substringBefore("@")
-                                            ?: "Primary"
-                                        profileName = restoredName
-                                        if (restoredPrimary != null) {
-                                            profileAvatarId = com.euthopiar.data.profile.normalizeProfileAvatarId(restoredPrimary.avatarId)
-                                            profileBannerKey = restoredPrimary.equippedPixelBannerKey()
-                                            profileRole = restoredPrimary.type
-                                            isKidsProfile = restoredPrimary.isKidsProfile
-                                            profilePinHash = restoredPrimary.pinHash
-                                        }
-                                        isSigningInWithGoogle = false
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        navigateToPage(1)
-                                    } else {
-                                        isSigningInWithGoogle = false
-                                        googleSignInError = res.exceptionOrNull()?.message ?: "Google sign-in failed"
-                                    }
-                                }
-                            } else {
-                                googleSignInError = "Unable to open Google Sign-In from this screen. Continue and sign in via Settings."
-                            }
-                        },
-                        onGetStarted = {
-                            executeDebounced {
-                                googleSignInError = null
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                navigateToPage(1)
-                            }
-                        },
-                    )
-
                     1 -> OnboardingPage2Profile(
                         profileName = profileName,
                         onProfileNameChange = { profileName = it },
@@ -513,188 +450,6 @@ fun OnboardingScreen(
                         hazeState = hazeState,
                     )
                 }
-            }
-        }
-    }
-}
-
-/**
- * PAGE 1: WELCOME
- * Full-bleed poster collage + crisp manifesto + Google / Guest actions.
- */
-@Composable
-private fun OnboardingPage1Welcome(
-    isActive: Boolean,
-    topRowPosters: List<ShowcasePosterItem> = ShowcaseRowTop,
-    bottomRowPosters: List<ShowcasePosterItem> = ShowcaseRowBottom,
-    isLoading: Boolean = false,
-    isSigningIn: Boolean = false,
-    signInError: String? = null,
-    onGoogleSignIn: () -> Unit = {},
-    onGetStarted: () -> Unit,
-) {
-    val windowDims = rememberWindowDimensions()
-    val headlineStyle = TextStyle(
-        fontFamily = AppFontFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = if (windowDims.isCompactHeight) 32.sp else 40.sp,
-        lineHeight = if (windowDims.isCompactHeight) 34.sp else 40.sp,
-        letterSpacing = (-0.03).em,
-        color = Color.White,
-    )
-
-    if (windowDims.isWideViewport) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .navigationBarsPadding()
-                .adaptiveHorizontalSafePadding(baseStart = Dimens.spacing20, baseEnd = Dimens.spacing20, includeRailClearance = false),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.spacing24),
-        ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-                contentAlignment = Alignment.Center,
-            ) {
-                OnboardingPosterMarquee(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(EuthopiarRadii.pill)),
-                    topRowItems = topRowPosters,
-                    bottomRowItems = bottomRowPosters,
-                    isLoading = isLoading,
-                    isActive = isActive,
-                    compact = windowDims.isCompactHeight,
-                )
-            }
-
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(vertical = Dimens.spacing12),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Column(
-                    modifier = Modifier
-                        .widthIn(max = 460.dp)
-                        .fillMaxWidth(),
-                ) {
-                    Text(
-                        text = "Your private\ncinema.",
-                        style = headlineStyle,
-                        modifier = Modifier.semantics { heading() },
-                    )
-
-                    Spacer(modifier = Modifier.height(if (windowDims.isCompactHeight) Dimens.spacing8 else Dimens.spacing12))
-
-                    Text(
-                        text = "Movies, series, and anime from all your sources, with automatic fallback when one goes down.",
-                        style = AppGlassTypography.body.copy(color = EuthopiarColors.TextWhite54),
-                        modifier = Modifier.widthIn(max = 320.dp),
-                    )
-
-                    Spacer(modifier = Modifier.height(if (windowDims.isCompactHeight) Dimens.spacing16 else Dimens.spacing24))
-
-                    OnboardingGoogleSignInButton(
-                        isLoading = isSigningIn,
-                        onClick = onGoogleSignIn,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    if (!signInError.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(Dimens.spacing8))
-                        Text(
-                            text = signInError,
-                            style = AppGlassTypography.caption.copy(color = EuthopiarColors.DestructiveText),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(Dimens.spacing12))
-
-                    OnboardingWhitePillButton(
-                        text = "Continue as Guest",
-                        onClick = onGetStarted,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-        }
-        return
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .navigationBarsPadding(),
-    ) {
-        Spacer(modifier = Modifier.height(Dimens.spacing16))
-
-        OnboardingPosterMarquee(
-            modifier = Modifier.fillMaxWidth(),
-            topRowItems = topRowPosters,
-            bottomRowItems = bottomRowPosters,
-            isLoading = isLoading,
-            isActive = isActive,
-            compact = windowDims.heightDp < 740.dp,
-        )
-
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .adaptiveHorizontalSafePadding(baseStart = Dimens.spacing20, baseEnd = Dimens.spacing20, includeRailClearance = false),
-            contentAlignment = Alignment.BottomCenter,
-        ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 480.dp)
-                    .fillMaxWidth()
-                    .padding(bottom = Dimens.spacing24),
-            ) {
-                Text(
-                    text = "Your private\ncinema.",
-                    style = headlineStyle,
-                    modifier = Modifier.semantics { heading() },
-                )
-
-                Spacer(modifier = Modifier.height(Dimens.spacing12))
-
-                Text(
-                    text = "Movies, series, and anime from all your sources, with automatic fallback when one goes down.",
-                    style = AppGlassTypography.body.copy(color = EuthopiarColors.TextWhite54),
-                    modifier = Modifier.widthIn(max = 280.dp),
-                )
-
-                Spacer(modifier = Modifier.height(Dimens.spacing24))
-
-                OnboardingGoogleSignInButton(
-                    isLoading = isSigningIn,
-                    onClick = onGoogleSignIn,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                if (!signInError.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(Dimens.spacing8))
-                    Text(
-                        text = signInError,
-                        style = AppGlassTypography.caption.copy(color = EuthopiarColors.DestructiveText),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(Dimens.spacing12))
-
-                OnboardingWhitePillButton(
-                    text = "Continue as Guest",
-                    onClick = onGetStarted,
-                    modifier = Modifier.fillMaxWidth(),
-                )
             }
         }
     }
@@ -2856,80 +2611,6 @@ private fun OnboardingLivePreviewCard(
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-fun OnboardingGoogleSignInButton(
-    isLoading: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val haptic = LocalHapticFeedback.current
-    val reduceMotion = LocalReduceMotion.current
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
-        targetValue = if (isPressed && !reduceMotion) EuthopiarMotionTokens.PressScaleCard else 1f,
-        animationSpec = if (reduceMotion) snap() else EuthopiarMotionTokens.SpringPress,
-        label = "googleBtnScale"
-    )
-
-    Box(
-        modifier = modifier
-            .height(52.dp)
-            .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
-            }
-            .clip(CircleShape)
-            .background(EuthopiarColors.SurfaceSubtle)
-            .border(
-                width = Dimens.HairlineWidth,
-                color = EuthopiarColors.HairlineBorder,
-                shape = CircleShape
-            )
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                enabled = !isLoading,
-                role = Role.Button
-            ) {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onClick()
-            }
-            .padding(horizontal = Dimens.spacing16),
-        contentAlignment = Alignment.Center
-    ) {
-        if (isLoading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(Dimens.iconM),
-                color = Color.White,
-                strokeWidth = Dimens.spacing2
-            )
-        } else {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_google_logo),
-                    contentDescription = "Google",
-                    modifier = Modifier.size(Dimens.iconM)
-                )
-                Spacer(modifier = Modifier.width(Dimens.spacing12))
-                Text(
-                    text = "Sign in with Google",
-                    style = AppTypography.labelLarge.copy(
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 15.sp,
-                        color = Color.White
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
         }
     }

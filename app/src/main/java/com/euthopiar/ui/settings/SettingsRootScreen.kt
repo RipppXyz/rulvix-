@@ -62,7 +62,6 @@ import com.euthopiar.ui.profile.ProfileGlassChip
 import com.euthopiar.ui.profile.ProfileGlassPill
 import com.euthopiar.ui.profile.ProfileManagementSheet
 import com.euthopiar.ui.profile.SettingsHairlineRow
-import com.euthopiar.ui.settings.components.GoogleCloudAccountCard
 import com.euthopiar.ui.settings.components.settingsPressable
 import com.euthopiar.ui.settings.models.SettingsCategory
 import com.euthopiar.ui.settings.models.SettingsPage
@@ -432,22 +431,6 @@ fun SettingsRootScreen(
                         }
 
                         Spacer(modifier = Modifier.height(Dimens.spacing12))
-                    }
-                }
-
-                // 3b. Google Cloud Sync Card
-                item(key = "google_cloud_sync_card") {
-                    Box(
-                        modifier = Modifier
-                            .padding(horizontal = Dimens.spacing20)
-                            .padding(bottom = Dimens.spacing24)
-                            .gpuStaggeredEntrance(
-                                key = "google_cloud_sync_card",
-                                index = 1,
-                                revealedKeys = revealedKeys
-                            )
-                    ) {
-                        GoogleCloudAccountCard()
                     }
                 }
 

@@ -61,7 +61,7 @@ import kotlin.math.ceil
 /**
  * Active user-selected glass material style (Frosted Glass vs Apple Liquid Glass).
  */
-val LocalGlassStyle = staticCompositionLocalOf { GlassStyle.LIQUID }
+val LocalGlassStyle = staticCompositionLocalOf { GlassStyle.FROSTED }
 
 /**
  * Pure LIFO source registry ensuring the most recently attached active screen owns backdrop

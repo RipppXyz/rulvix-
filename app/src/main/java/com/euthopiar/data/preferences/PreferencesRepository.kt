@@ -86,7 +86,7 @@ enum class GlassStyle(
     LIQUID("liquid", "Liquid Glass", "Optical light bending, edge refraction, and fluid lens morphing");
 
     companion object {
-        fun fromId(id: String?): GlassStyle = entries.firstOrNull { it.id == id } ?: LIQUID
+        fun fromId(id: String?): GlassStyle = entries.firstOrNull { it.id == id } ?: FROSTED
     }
 }
 
@@ -163,7 +163,7 @@ class PreferencesRepository private constructor(private val context: Context) {
         val AMOLED_MODE = booleanPreferencesKey("amoled_mode")
         val UI_BLUR_ENABLED = booleanPreferencesKey("ui_blur_enabled")
         val GLASS_STYLE = stringPreferencesKey("glass_style")
-        val LIQUID_GLASS_DEFAULT_V170_MIGRATED = booleanPreferencesKey("liquid_glass_default_v170_migrated")
+        val LIQUID_GLASS_DEFAULT_V170_MIGRATED = booleanPreferencesKey("frosted_default_personal_v1_migrated")
         val SMART_FAILOVER_ENABLED = booleanPreferencesKey("smart_failover_enabled")
         val AUDIO_PASSTHROUGH_ENABLED = booleanPreferencesKey("audio_passthrough_enabled")
 
@@ -1094,7 +1094,7 @@ class PreferencesRepository private constructor(private val context: Context) {
         var didMigrate = false
         context.preferencesDataStore.edit { preferences ->
             if (preferences[PreferencesKeys.LIQUID_GLASS_DEFAULT_V170_MIGRATED] != true) {
-                preferences[PreferencesKeys.GLASS_STYLE] = GlassStyle.LIQUID.id
+                preferences[PreferencesKeys.GLASS_STYLE] = GlassStyle.FROSTED.id
                 preferences[PreferencesKeys.UI_BLUR_ENABLED] = true
                 preferences[PreferencesKeys.LIQUID_GLASS_DEFAULT_V170_MIGRATED] = true
                 didMigrate = true
@@ -1942,7 +1942,7 @@ class PreferencesRepository private constructor(private val context: Context) {
             storedStyleId: String?,
             migratedToV170Default: Boolean
         ): GlassStyle = if (!migratedToV170Default) {
-            GlassStyle.LIQUID
+            GlassStyle.FROSTED
         } else {
             GlassStyle.fromId(storedStyleId)
         }
@@ -1964,8 +1964,8 @@ class PreferencesRepository private constructor(private val context: Context) {
             return if (incomingEpoch == LIQUID_GLASS_DEFAULT_EPOCH) {
                 GlassStyle.fromId(incomingStyleId)
             } else {
-                // Pre-1.7.0 cloud backups defaulted to Frosted; promote to Liquid Glass on 1.7.0+
-                GlassStyle.LIQUID
+                // Personal build: Frosted is the default; Liquid Glass is opt-in via Settings
+                GlassStyle.FROSTED
             }
         }
 

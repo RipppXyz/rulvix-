@@ -162,7 +162,7 @@ class AppearanceSettingsViewModel(application: Application) : AndroidViewModel(a
         setTop10Style(Top10Style.PosterTinted)
         setLongPressStyle(LongPressSheetStyle.GLASS_MENU)
         setUiBlurEnabled(true)
-        setGlassStyle(GlassStyle.LIQUID)
+        setGlassStyle(GlassStyle.FROSTED)
         setReduceMotion(false)
         setAmoledMode(true)
     }
