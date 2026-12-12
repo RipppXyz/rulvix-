@@ -55,7 +55,7 @@ fun AppAsyncImage(
                 } else {
                     ImageRequest.Builder(context)
                         .data(model)
-                        .crossfade(220)
+                        .crossfade(140)
                         .build()
                 }
             }

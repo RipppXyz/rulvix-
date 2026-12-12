@@ -427,7 +427,7 @@ fun PlayerTopBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Dimens.spacing4)
             ) {
-                if (isPipSupported && onEnterPip != null) {
+                if (ShowPlayerExtras && isPipSupported && onEnterPip != null) {
                     val pipPressState = rememberLiquidPressState()
                     val pipPressProgress = animateLiquidPressProgress(pipPressState.isPressed)
                     Box(
@@ -463,6 +463,7 @@ fun PlayerTopBar(
                     }
                 }
 
+                if (ShowPlayerExtras) {
                 val castPressState = rememberLiquidPressState()
                 val castPressProgress = animateLiquidPressProgress(castPressState.isPressed)
                 Box(
@@ -495,6 +496,8 @@ fun PlayerTopBar(
                             modifier = Modifier.size(PlayerTokens.IconHeader)
                         )
                     }
+                }
+
                 }
 
                 if (onToggleLock != null) {
@@ -1332,7 +1335,8 @@ fun PlayerActionDock(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Dimens.spacing2)
         ) {
-            // 1. Audio Button
+            // 1. Audio Button (hidden: audio tracks are reachable via the Subtitles/Audio panel)
+            if (ShowPlayerExtras) {
             DockBareIcon(
                 iconRes = R.drawable.ic_player_audio,
                 contentDescription = "Audio Tracks",
@@ -1342,6 +1346,7 @@ fun PlayerActionDock(
                     if (onOpenAudioSubtitles != null) onOpenAudioSubtitles() else onOpenAudio()
                 }
             )
+            }
 
             // 2. Subtitles Button
             DockBareIcon(
@@ -1392,8 +1397,8 @@ fun PlayerActionDock(
                 )
             }
 
-            // 5. Settings / Tuning
-            DockBareIcon(
+            // 5. Settings / Tuning (hidden)
+            if (ShowPlayerExtras) DockBareIcon(
                 iconRes = R.drawable.ic_player_tuning,
                 contentDescription = "Player Settings",
                 hasDot = activeSidePanel == PlayerSidePanelType.SETTINGS ||
@@ -1404,7 +1409,8 @@ fun PlayerActionDock(
                 }
             )
 
-            // Expanded items with crisp asymmetric animation
+            // Expanded items + chevron (hidden)
+            if (ShowPlayerExtras) {
             AnimatedVisibility(
                 visible = isExpanded,
                 enter = if (reduceMotion) {
@@ -1506,6 +1512,7 @@ fun PlayerActionDock(
                             .graphicsLayer { rotationZ = chevronRotation }
                     )
                 }
+            }
             }
         }
 
@@ -1856,7 +1863,7 @@ fun PlayerBottomControls(
                 }
 
                 AnimatedVisibility(
-                    visible = !hideRightQuickPills,
+                    visible = ShowPlayerExtras && !hideRightQuickPills,
                     enter = fadeIn(tween(if (reduceMotion) PlayerTokens.ReduceMotionFadeInMs else 160)),
                     exit = fadeOut(tween(if (reduceMotion) PlayerTokens.ReduceMotionFadeOutMs else 120))
                 ) {
@@ -2904,3 +2911,6 @@ fun QuickSourceSwitchPopover(
         }
     }
 }
+
+/** Extra player chrome (PiP, cast, audio/tuning/expander dock buttons, quick aspect/speed/decoder pills) is hidden. */
+private val ShowPlayerExtras: Boolean get() = false

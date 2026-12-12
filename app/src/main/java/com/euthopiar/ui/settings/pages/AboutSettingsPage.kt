@@ -60,11 +60,11 @@ import com.euthopiar.ui.theme.rememberWindowDimensions
 import com.euthopiar.ui.theme.tabularNumbers
 
 /**
- * Redesigned "About Euthopiar" Settings Screen.
+ * Redesigned "About Reu" Settings Screen.
  *
  * Strict High-Fidelity Design Specifications:
  * - Editorial Top Bar with 40x40dp glass back button & crossfading collapsed title.
- * - Bold 32sp Medium headline ("About Euthopiar").
+ * - Bold 32sp Medium headline ("About Reu").
  * - Hero Brand Block: 52x52dp glass emblem with 24dp pure white outline heart,
  *   EUTHOPIAR brand typography, and dynamic version glass chip.
  * - Open hairline-divided sections (COMMUNITY & SOURCE, ENGINE & BUILD STACK) with zero boxed cards.
@@ -99,7 +99,7 @@ fun AboutSettingsPage(
     }
 
     SettingsScaffold(
-        title = "About Euthopiar",
+        title = "About Reu",
         onBack = onBack,
         modifier = modifier,
         overlay = { hazeState ->
@@ -158,7 +158,7 @@ fun AboutSettingsPage(
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
-                        text = "Euthopiar",
+                        text = "Reu",
                         style = AppTypography.titleLarge.copy(
                             fontWeight = FontWeight.Medium,
                             color = EuthopiarColors.TextWhite96
@@ -198,7 +198,7 @@ fun AboutSettingsPage(
         OpenSettingsSectionHeader(title = "Community & Source")
 
         OpenSettingsRow(
-            title = "Support Euthopiar",
+            title = "Support Reu",
             subtitle = "Buy me a coffee and help keep the application free",
             onClick = { showSupportSheet = true },
             trailingContent = {
@@ -214,7 +214,7 @@ fun AboutSettingsPage(
         if (onNavigateToSupporters != null) {
             OpenSettingsRow(
                 title = "BMAC Supporters Wall",
-                subtitle = "Members and donators supporting Euthopiar",
+                subtitle = "Members and donators supporting Reu",
                 onClick = onNavigateToSupporters,
                 trailingContent = {
                     Icon(

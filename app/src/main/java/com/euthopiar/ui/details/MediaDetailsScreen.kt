@@ -425,11 +425,11 @@ fun MediaDetailsScreen(
             tvCoroutineScope.launch {
                 val res = tvManager.playOnTv(payload)
                 if (res.isSuccess) {
-                    val tvName = connectedTv?.name ?: "Euthopiar TV"
+                    val tvName = connectedTv?.name ?: "Reu TV"
                     snackbarController.show("Playing \"$handoffLabel\" on $tvName")
                 } else {
                     pendingTvHandoff = payload
-                    snackbarController.show(res.exceptionOrNull()?.message ?: "Could not reach Euthopiar TV")
+                    snackbarController.show(res.exceptionOrNull()?.message ?: "Could not reach Reu TV")
                     showTvCompanionSheet = true
                 }
             }
@@ -662,7 +662,7 @@ fun MediaDetailsScreen(
                                             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                                 setType("text/plain")
                                                 putExtra(Intent.EXTRA_SUBJECT, detail.title)
-                                                putExtra(Intent.EXTRA_TEXT, "Watch ${detail.title}$shareYear on Euthopiar")
+                                                putExtra(Intent.EXTRA_TEXT, "Watch ${detail.title}$shareYear on Reu")
                                             }
                                             context.startActivity(Intent.createChooser(shareIntent, "Share ${detail.title}"))
                                         },
@@ -1021,7 +1021,7 @@ fun MediaDetailsScreen(
                                                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                                     setType("text/plain")
                                                     putExtra(Intent.EXTRA_SUBJECT, detail.title)
-                                                    putExtra(Intent.EXTRA_TEXT, "Watch ${detail.title}$shareYear on Euthopiar")
+                                                    putExtra(Intent.EXTRA_TEXT, "Watch ${detail.title}$shareYear on Reu")
                                                 }
                                                 context.startActivity(Intent.createChooser(shareIntent, "Share ${detail.title}"))
                                             },

@@ -31,7 +31,16 @@ import com.euthopiar.ui.settings.models.SettingsPage
 import com.euthopiar.ui.settings.models.SettingsSearchEntry
 import com.euthopiar.ui.theme.*
 
-fun getAllSettingsSearchEntries(): List<SettingsSearchEntry> = listOf(
+private val VisibleSearchPages = setOf(
+    SettingsPage.Appearance,
+    SettingsPage.Plugins,
+    SettingsPage.Updates
+)
+
+fun getAllSettingsSearchEntries(): List<SettingsSearchEntry> =
+    allSettingsSearchEntriesRaw().filter { it.page in VisibleSearchPages }
+
+private fun allSettingsSearchEntriesRaw(): List<SettingsSearchEntry> = listOf(
     // Playback
     SettingsSearchEntry(
         id = "stream_quality",
@@ -202,7 +211,7 @@ fun getAllSettingsSearchEntries(): List<SettingsSearchEntry> = listOf(
     ),
     SettingsSearchEntry(
         id = "tv_companion",
-        title = "Euthopiar TV Companion",
+        title = "Reu TV Companion",
         description = "Pair Android TV over Wi-Fi, control playback, type with phone keyboard and push addons",
         category = SettingsCategory.Ecosystem,
         page = SettingsPage.TvCompanion,
@@ -298,7 +307,7 @@ fun getAllSettingsSearchEntries(): List<SettingsSearchEntry> = listOf(
     ),
     SettingsSearchEntry(
         id = "about_euthopiar",
-        title = "About Euthopiar",
+        title = "About Reu",
         description = "App version, open-source licenses, GitHub repository and acknowledgments",
         category = SettingsCategory.About,
         page = SettingsPage.About,
@@ -326,7 +335,7 @@ fun getAllSettingsSearchEntries(): List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry(
         id = "bmac_supporters_wall",
         title = "BMAC Supporters Wall",
-        description = "View Buy Me a Coffee members and donators supporting Euthopiar",
+        description = "View Buy Me a Coffee members and donators supporting Reu",
         category = SettingsCategory.Ecosystem,
         page = SettingsPage.Supporters,
         keywords = listOf("members", "donators", "supporters", "wall", "bmac", "buy me a coffee"),
@@ -334,7 +343,7 @@ fun getAllSettingsSearchEntries(): List<SettingsSearchEntry> = listOf(
     ),
     SettingsSearchEntry(
         id = "support_euthopiar",
-        title = "Support Euthopiar",
+        title = "Support Reu",
         description = "Buy me a coffee and help keep the application free",
         category = SettingsCategory.About,
         page = SettingsPage.About,

@@ -74,7 +74,7 @@ enum class SettingsPage(
     ),
     TvCompanion(
         route = "settings/tv_companion",
-        title = "Euthopiar TV",
+        title = "Reu TV",
         subtitle = "Pair TV, playback remote & setup push",
         category = SettingsCategory.Ecosystem,
         icon = androidx.compose.material.icons.Icons.Outlined.Tv
@@ -109,7 +109,7 @@ enum class SettingsPage(
     ),
     About(
         route = "settings/about",
-        title = "About Euthopiar",
+        title = "About Reu",
         subtitle = "Build info, licenses and project links",
         category = SettingsCategory.About,
         icon = androidx.compose.material.icons.Icons.Outlined.Info

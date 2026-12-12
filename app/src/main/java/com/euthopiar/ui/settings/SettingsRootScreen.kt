@@ -94,12 +94,6 @@ fun SettingsRootScreen(
     val context = LocalContext.current
     val profileManager = remember { ProfileManager.getInstance(context) }
     val activeProfile by profileManager.activeProfile.collectAsState()
-    val tvManager = remember { com.euthopiar.data.tv.TvCompanionManager.getInstance(context) }
-    val tvConnectionState by tvManager.connectionState.collectAsState()
-    val tvConnectedDevice by tvManager.connectedTv.collectAsState()
-    val tvSavedDevice by tvManager.savedTv.collectAsState()
-    val giftManager = remember(context) { com.euthopiar.data.gifts.GiftManager.getInstance(context) }
-    val unopenedGiftsCount by giftManager.unopenedGiftsCount.collectAsState()
 
     val isAmoled = LocalAmoledMode.current
     val reduceMotion = LocalReduceMotion.current
@@ -248,7 +242,7 @@ fun SettingsRootScreen(
                             Spacer(modifier = Modifier.height(Dimens.spacing8))
 
                             Text(
-                                text = "Try searching for playback, card scale, or plugins",
+                                text = "Try searching for card scale, glass style, or plugins",
                                 style = AppGlassTypography.caption,
                                 textAlign = TextAlign.Center
                             )
@@ -441,24 +435,6 @@ fun SettingsRootScreen(
                     SettingsSectionHeader(title = SettingsCategory.General.title)
                 }
 
-                item(key = "row_playback") {
-                    Box(
-                        modifier = Modifier.gpuStaggeredEntrance(
-                            key = "row_playback",
-                            index = 2,
-                            revealedKeys = revealedKeys
-                        )
-                    ) {
-                        SettingsHairlineRow(
-                            title = SettingsPage.Playback.title,
-                            subtitle = SettingsPage.Playback.subtitle,
-                            icon = SettingsPage.Playback.icon,
-                            onClick = { onNavigateToPage(SettingsPage.Playback.route) }
-                        )
-                    }
-                    SettingsRowHairline()
-                }
-
                 item(key = "row_appearance") {
                     Box(
                         modifier = Modifier.gpuStaggeredEntrance(
@@ -481,24 +457,6 @@ fun SettingsRootScreen(
                 if (SettingsPage.Plugins.isVisibleFor(activeProfile)) {
                     item(key = "group_ecosystem_header") {
                         SettingsSectionHeader(title = SettingsCategory.Ecosystem.title)
-                    }
-
-                    item(key = "row_integrations") {
-                        Box(
-                            modifier = Modifier.gpuStaggeredEntrance(
-                                key = "row_integrations",
-                                index = 4,
-                                revealedKeys = revealedKeys
-                            )
-                        ) {
-                            SettingsHairlineRow(
-                                title = SettingsPage.Integrations.title,
-                                subtitle = SettingsPage.Integrations.subtitle,
-                                icon = SettingsPage.Integrations.icon,
-                                onClick = { onNavigateToPage(SettingsPage.Integrations.route) }
-                            )
-                        }
-                        SettingsRowHairline()
                     }
 
                     item(key = "row_plugins") {
@@ -536,100 +494,8 @@ fun SettingsRootScreen(
                                 }
                             )
                         }
-                        SettingsRowHairline()
-                    }
-
-                    item(key = "row_gifts") {
-                        Box(
-                            modifier = Modifier.gpuStaggeredEntrance(
-                                key = "row_gifts",
-                                index = 6,
-                                revealedKeys = revealedKeys
-                            )
-                        ) {
-                            SettingsHairlineRow(
-                                title = SettingsPage.Gifts.title,
-                                subtitle = if (unopenedGiftsCount == 1) {
-                                    "1 gift waiting to unwrap"
-                                } else if (unopenedGiftsCount > 1) {
-                                    "$unopenedGiftsCount gifts waiting to unwrap"
-                                } else {
-                                    SettingsPage.Gifts.subtitle
-                                },
-                                icon = SettingsPage.Gifts.icon,
-                                onClick = { onNavigateToPage(SettingsPage.Gifts.route) }
-                            )
-                        }
-                        SettingsRowHairline()
-                    }
-
-                    item(key = "row_supporters") {
-                        Box(
-                            modifier = Modifier.gpuStaggeredEntrance(
-                                key = "row_supporters",
-                                index = 6,
-                                revealedKeys = revealedKeys
-                            )
-                        ) {
-                            SettingsHairlineRow(
-                                title = SettingsPage.Supporters.title,
-                                subtitle = SettingsPage.Supporters.subtitle,
-                                icon = SettingsPage.Supporters.icon,
-                                onClick = { onNavigateToPage(SettingsPage.Supporters.route) }
-                            )
-                        }
-                        SettingsRowHairline()
-                    }
-
-                    item(key = "row_tv_companion") {
-                        Box(
-                            modifier = Modifier.gpuStaggeredEntrance(
-                                key = "row_tv_companion",
-                                index = 6,
-                                revealedKeys = revealedKeys
-                            )
-                        ) {
-                            val tvSubtitle = when {
-                                tvConnectionState == com.euthopiar.data.tv.TvConnectionState.CONNECTED && tvConnectedDevice != null ->
-                                    "Connected · ${tvConnectedDevice?.name}"
-                                tvConnectionState == com.euthopiar.data.tv.TvConnectionState.RECONNECTING && tvSavedDevice != null ->
-                                    "Reconnecting to ${tvSavedDevice?.name}…"
-                                tvSavedDevice != null ->
-                                    "Paired · ${tvSavedDevice?.name}"
-                                else -> SettingsPage.TvCompanion.subtitle
-                            }
-                            SettingsHairlineRow(
-                                title = SettingsPage.TvCompanion.title,
-                                subtitle = tvSubtitle,
-                                icon = SettingsPage.TvCompanion.icon,
-                                onClick = { onNavigateToPage(SettingsPage.TvCompanion.route) }
-                            )
-                        }
                         Spacer(modifier = Modifier.height(Dimens.spacing24))
                     }
-                }
-
-                // Group 3: Advanced
-                item(key = "group_advanced_header") {
-                    SettingsSectionHeader(title = SettingsCategory.Advanced.title)
-                }
-
-                item(key = "row_storage") {
-                    Box(
-                        modifier = Modifier.gpuStaggeredEntrance(
-                            key = "row_storage",
-                            index = 6,
-                            revealedKeys = revealedKeys
-                        )
-                    ) {
-                        SettingsHairlineRow(
-                            title = SettingsPage.Storage.title,
-                            subtitle = SettingsPage.Storage.subtitle,
-                            icon = SettingsPage.Storage.icon,
-                            onClick = { onNavigateToPage(SettingsPage.Storage.route) }
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(Dimens.spacing24))
                 }
 
                 // Group 4: About
@@ -655,32 +521,14 @@ fun SettingsRootScreen(
                     SettingsRowHairline()
                 }
 
-                item(key = "row_about") {
-                    Box(
-                        modifier = Modifier.gpuStaggeredEntrance(
-                            key = "row_about",
-                            index = 6,
-                            revealedKeys = revealedKeys
-                        )
-                    ) {
-                        SettingsHairlineRow(
-                            title = SettingsPage.About.title,
-                            subtitle = SettingsPage.About.subtitle,
-                            icon = SettingsPage.About.icon,
-                            onClick = { onNavigateToPage(SettingsPage.About.route) }
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(Dimens.spacing24))
-                }
-
                 // App version caption
                 item(key = "app_version_caption") {
                     val appVersionCaption = remember(context) {
                         try {
                             val ver = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.0.0"
-                            "Euthopiar v$ver (Production)"
+                            "Reu v$ver (Production)"
                         } catch (_: Exception) {
-                            "Euthopiar (Production)"
+                            "Reu (Production)"
                         }
                     }
                     Box(

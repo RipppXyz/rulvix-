@@ -1045,7 +1045,7 @@ fun GiftBoxScreen(
                     }
                     HairlineDivider()
                     UtilityActionRow(
-                        title = "Support Euthopiar on Buy Me a Coffee",
+                        title = "Support Reu on Buy Me a Coffee",
                         trailing = {
                             Icon(
                                 imageVector = Icons.Outlined.OpenInNew,

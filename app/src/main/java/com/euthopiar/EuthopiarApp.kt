@@ -272,7 +272,7 @@ class EuthopiarApp : Application(), SingletonImageLoader.Factory {
                     allowHardware(false)
                 }
             }
-            .crossfade(220)
+            .crossfade(140)
             .build()
     }
 
