@@ -1,5 +1,8 @@
 package com.rulvix.ui.components
 
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.Icons
 import android.os.Build
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -326,7 +329,7 @@ fun ContinueWatchingCard(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = androidx.compose.material.icons.Icons.Filled.PlayArrow,
+                    imageVector = Icons.Filled.PlayArrow,
                     contentDescription = "Play",
                     tint = Color.White,
                     modifier = Modifier.size(24.dp)
@@ -420,7 +423,7 @@ fun ContinueWatchingCard(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = androidx.compose.material.icons.Icons.Filled.MoreVert,
+                    imageVector = Icons.Filled.MoreVert,
                     contentDescription = "More",
                     tint = Color.White.copy(alpha = 0.85f),
                     modifier = Modifier.size(18.dp)

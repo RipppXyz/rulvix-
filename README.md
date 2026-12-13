@@ -4,15 +4,24 @@
 
 <p align="center">
   <a href="https://github.com/RipppXyz/rulvix-/releases/latest/download/Rulvix.apk">
-    <img src="https://img.shields.io/badge/%E2%AC%87%20DOWNLOAD%20NOW-E50914?style=for-the-badge&logo=android&logoColor=white" alt="Download Now" height="72">
+    <img src="App%20logo/download.png" alt="Download APK" width="100%">
   </a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/RipppXyz/rulvix-/actions/workflows/build-apk.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/RipppXyz/rulvix-/build-apk.yml?style=for-the-badge&label=build" alt="Build status">
-  </a>
+  <a href="https://github.com/RipppXyz/rulvix-/releases/latest"><img src="https://img.shields.io/github/v/release/RipppXyz/rulvix-?style=for-the-badge&label=version&color=E50914" alt="Latest version"></a>
+  <a href="https://github.com/RipppXyz/rulvix-/releases"><img src="https://img.shields.io/github/downloads/RipppXyz/rulvix-/total?style=for-the-badge&label=downloads&color=E50914" alt="Total downloads"></a>
+  <a href="https://github.com/RipppXyz/rulvix-/actions/workflows/build-apk.yml"><img src="https://img.shields.io/github/actions/workflow/status/RipppXyz/rulvix-/build-apk.yml?style=for-the-badge&label=build" alt="Build status"></a>
+  <a href="https://github.com/RipppXyz/rulvix-/stargazers"><img src="https://img.shields.io/github/stars/RipppXyz/rulvix-?style=for-the-badge&color=E50914" alt="Stars"></a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Kotlin-2.0-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin">
+  <img src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose">
+  <img src="https://img.shields.io/badge/Media3-ExoPlayer-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Media3">
   <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 8.0+">
+  <img src="https://img.shields.io/github/languages/top/RipppXyz/rulvix-?style=for-the-badge&label=top%20language" alt="Top language">
+  <img src="https://img.shields.io/github/repo-size/RipppXyz/rulvix-?style=for-the-badge&label=repo%20size" alt="Repo size">
 </p>
 
 # Rulvix-
@@ -32,6 +41,19 @@ It is tuned for low-end phones (3 GB RAM and up): no analytics, no ads, no hapti
 3. If Android asks, allow *Install unknown apps* for your browser or file manager.
 
 After the first install the app updates itself (see [Updates](#updates)).
+
+## Tech stack
+
+| Area | Technology |
+| --- | --- |
+| Language | Kotlin 2.0 |
+| UI | Jetpack Compose, Material 3 |
+| Playback | AndroidX Media3 (ExoPlayer) |
+| Storage | Room, DataStore |
+| Plugins | JavaScript in a sandboxed QuickJS runtime |
+| Build | Gradle 8.10, Android Gradle Plugin 8.7, JDK 17 |
+| CI/CD | GitHub Actions (auto build, signed release, in-app update feed) |
+| Min / target SDK | 26 (Android 8.0) / 36 |
 
 ## Features
 

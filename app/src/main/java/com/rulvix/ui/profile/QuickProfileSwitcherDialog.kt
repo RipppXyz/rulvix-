@@ -1,5 +1,6 @@
 package com.rulvix.ui.profile
 
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -202,7 +203,7 @@ fun QuickProfileSwitcherDialog(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack,
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
                                 tint = Color.White,
                                 modifier = Modifier.size(Dimens.iconM)
