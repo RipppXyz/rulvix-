@@ -102,6 +102,11 @@ private val RowGray = Color(0xFF1C1C1C)
  * (name, avatar, children's profile, mandatory country, profile lock, delete) and a
  * centre-avatar-with-spinner hand-off when a profile is picked.
  */
+// Where the picked avatar lands (the Profile tab of the bottom navbar). Fraction of screen width / dp above bottom.
+private const val FLY_TARGET_X_FRACTION = 0.86f
+private const val FLY_TARGET_BOTTOM_DP = 62f
+private const val FLY_END_SCALE = 0.36f
+
 @Composable
 fun ProfileChooserScreen(
     canGoBack: Boolean,
@@ -143,7 +148,7 @@ fun ProfileChooserScreen(
         ProfileRepository.selectProfile(profile.id)
         pickedId = profile.id
         scope.launch {
-            pick.animateTo(1f, tween(1500, easing = LinearEasing))
+            pick.animateTo(1f, tween(2100, easing = LinearEasing))
             onFinished()
         }
     }
@@ -165,7 +170,7 @@ fun ProfileChooserScreen(
         modifier = modifier
             .fillMaxSize()
             .drawBehind {
-                drawRect(Color.Black, alpha = 1f - smooth((pick.value - 0.85f) / 0.15f))
+                drawRect(Color.Black, alpha = 1f - smooth((pick.value - 0.58f) / 0.22f))
             }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
     ) {
@@ -345,15 +350,21 @@ fun ProfileChooserScreen(
                 modifier = Modifier
                     .size(76.dp)
                     .graphicsLayer {
-                        val t = smooth(pick.value / 0.25f)
-                        val cx = pickedCenter.x + (screenW / 2f - pickedCenter.x) * t
-                        val cy = pickedCenter.y + (screenH * 0.46f - pickedCenter.y) * t
+                        // 0..0.2 glide to centre, 0.2..0.58 spin, 0.58..0.95 fly to the bottom Profile tab
+                        val t = smooth(pick.value / 0.2f)
+                        val f = smooth((pick.value - 0.58f) / 0.37f)
+                        val midX = pickedCenter.x + (screenW / 2f - pickedCenter.x) * t
+                        val midY = pickedCenter.y + (screenH * 0.46f - pickedCenter.y) * t
+                        val endX = screenW * FLY_TARGET_X_FRACTION
+                        val endY = screenH - with(density) { FLY_TARGET_BOTTOM_DP.dp.toPx() }
+                        val cx = midX + (endX - midX) * f
+                        val cy = midY + (endY - midY) * f
                         translationX = cx - sizePx / 2f
                         translationY = cy - sizePx / 2f
-                        val sc = 1f + 0.55f * t
+                        val sc = (1f + 0.55f * t) * (1f - f) + FLY_END_SCALE * f
                         scaleX = sc
                         scaleY = sc
-                        alpha = 1f - smooth((pick.value - 0.85f) / 0.15f)
+                        alpha = 1f - smooth((pick.value - 0.93f) / 0.07f)
                     }
             ) {
                 ProfileAvatarImage(
@@ -378,7 +389,7 @@ fun ProfileChooserScreen(
                     .padding(top = 220.dp)
                     .size(44.dp)
                     .graphicsLayer {
-                        alpha = smooth((pick.value - 0.2f) / 0.15f) * (1f - smooth((pick.value - 0.85f) / 0.15f))
+                        alpha = smooth((pick.value - 0.2f) / 0.12f) * (1f - smooth((pick.value - 0.52f) / 0.08f))
                     }
             ) {
                 drawArc(
