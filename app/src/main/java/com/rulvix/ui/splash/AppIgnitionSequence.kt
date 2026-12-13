@@ -87,7 +87,6 @@ fun AppIgnitionSequence(
     val logoAlpha = remember { mutableFloatStateOf(0f) }
     val logoScale = remember { mutableFloatStateOf(1f) }
     val holeShift = remember { mutableFloatStateOf(0f) }
-    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val streakFade = remember { mutableFloatStateOf(1f) }
     val curtainAlpha = remember { mutableFloatStateOf(1f) }
     var isTouchUnlocked by remember { mutableStateOf(false) }
@@ -155,7 +154,6 @@ fun AppIgnitionSequence(
                 delay(AppIgnitionTokens.TouchUnlockMs)
                 isTouchUnlocked = true
             }
-            playWhoosh(appContext)
             val startNs = System.nanoTime()
             val dur = AppIgnitionTokens.ZoomDurationMs.toFloat()
             val maxScale = AppIgnitionTokens.MaxZoomScale
@@ -225,16 +223,5 @@ fun AppIgnitionSequence(
                     alpha = streakFade.floatValue * logoAlpha.floatValue
                 }
         )
-    }
-}
-
-/** Plays the short wind "whoosh" that accompanies the zoom. Best effort: never throws. */
-private fun playWhoosh(context: android.content.Context) {
-    try {
-        val mp = android.media.MediaPlayer.create(context, R.raw.rulvix_whoosh) ?: return
-        mp.setOnCompletionListener { it.release() }
-        mp.setOnErrorListener { player, _, _ -> player.release(); true }
-        mp.start()
-    } catch (_: Throwable) {
     }
 }

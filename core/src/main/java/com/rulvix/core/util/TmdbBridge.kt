@@ -3652,6 +3652,22 @@ object TmdbBridge {
             out
         }
 
+    /** Best-rated movies and series released over roughly the last month (TMDB discover, vote_average desc). */
+    suspend fun discoverTopRatedRecent(client: OkHttpClient = DohDns.metadataClient): List<MediaItem> =
+        coroutineScope {
+            val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            val cal = java.util.Calendar.getInstance()
+            val to = fmt.format(cal.time)
+            cal.add(java.util.Calendar.DAY_OF_YEAR, -31)
+            val from = fmt.format(cal.time)
+            val movieUrl = appendApiKey("$BASE_URL/discover/movie?primary_release_date.gte=$from&primary_release_date.lte=$to&sort_by=vote_average.desc&vote_count.gte=40&include_adult=false", DEFAULT_API_KEY)
+            val tvUrl = appendApiKey("$BASE_URL/discover/tv?first_air_date.gte=$from&first_air_date.lte=$to&sort_by=vote_average.desc&vote_count.gte=15", DEFAULT_API_KEY)
+            val movies = async { fetchCatalogRow(client, "Top", movieUrl, "tmdb", forceItemType = MediaType.MOVIE)?.items.orEmpty() }
+            val tv = async { fetchCatalogRow(client, "Top", tvUrl, "tmdb", forceItemType = MediaType.TV_SERIES)?.items.orEmpty() }
+            (movies.await() + tv.await()).distinctBy { it.type to it.id }
+                .sortedByDescending { it.rating?.toDoubleOrNull() ?: 0.0 }
+        }
+
     /** Popular movies and series for a genre chip (movies and TV interleaved). */
     suspend fun discoverGenreItems(genre: String, client: OkHttpClient = DohDns.metadataClient): List<MediaItem> =
         coroutineScope {

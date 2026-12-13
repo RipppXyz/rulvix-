@@ -122,7 +122,7 @@ class SearchViewModel(
     private var searchJob: Job? = null
 
     private val _countryTop = MutableStateFlow<List<MediaItem>>(emptyList())
-    /** Popular titles from the active profile's country (shown when a query has no match). */
+    /** Best-rated titles of the past month (shown when a query has no match). */
     val countryTop: StateFlow<List<MediaItem>> = _countryTop.asStateFlow()
 
     private val _genreRows = MutableStateFlow<List<Pair<String, List<MediaItem>>>>(emptyList())
@@ -136,9 +136,7 @@ class SearchViewModel(
         extrasCountry = country
         viewModelScope.launch {
             try {
-                if (country != null) {
-                    _countryTop.value = com.rulvix.core.util.TmdbBridge.discoverCountryItems(country)
-                }
+                _countryTop.value = com.rulvix.core.util.TmdbBridge.discoverTopRatedRecent()
                 val defs = listOf("Exciting Movies" to "Action", "Family Movies" to "Family", "Comedy Movies" to "Comedy", "Drama" to "Drama")
                 val rows = ArrayList<Pair<String, List<MediaItem>>>()
                 for ((label, genre) in defs) {

@@ -1,5 +1,6 @@
 package com.rulvix.ui.navigation
 
+import androidx.compose.ui.layout.positionInRoot
 import android.os.Build
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -834,7 +835,13 @@ private fun NavbarRow(
                             com.rulvix.ui.profile.ProfileAvatarImage(
                                 avatarId = navActiveProfile.avatarId,
                                 size = 26.dp,
-                                modifier = Modifier.size(26.dp),
+                                modifier = Modifier.size(26.dp).onGloballyPositioned { c ->
+                                    val pos = c.positionInRoot()
+                                    com.rulvix.ui.profile.ProfileTabAnchor.sizePx = c.size.width.toFloat()
+                                    com.rulvix.ui.profile.ProfileTabAnchor.center = androidx.compose.ui.geometry.Offset(
+                                        pos.x + c.size.width / 2f, pos.y + c.size.height / 2f
+                                    )
+                                },
                                 borderColor = if (isHighlighted) Color.White else Color.Transparent,
                                 borderWidth = if (isHighlighted) 1.5.dp else 0.dp,
                                 contentDescription = null,
