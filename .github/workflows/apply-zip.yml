@@ -1,0 +1,47 @@
+name: Apply update zip
+
+# Upload a zip into the drop/ folder (GitHub website, works from a phone) and this workflow unpacks it into the
+# repository, commits it and starts a build. No local checkout needed.
+on:
+  push:
+    branches: [ main, master ]
+    paths: [ 'drop/*.zip' ]
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack the zip
+        run: |
+          set -e
+          ZIP=$(ls drop/*.zip | head -n 1)
+          echo "Applying $ZIP"
+          # Refuse anything that looks like a secret.
+          if unzip -Z1 "$ZIP" | grep -Eqi '(\.jks$|\.keystore$|(^|/)local\.properties$|(^|/)\.env$|keystore\.properties$)'; then
+            echo "Zip contains a keystore or secret file. Aborting."; exit 1
+          fi
+          # Workflow files cannot be changed with the default token, so they are skipped.
+          unzip -o -q "$ZIP" -x '.github/*' '__MACOSX/*'
+          git rm -q --cached "$ZIP" || true
+          rm -f "$ZIP"
+          echo "NAME=$(basename "$ZIP" .zip)" >> "$GITHUB_ENV"
+
+      - name: Commit and push
+        run: |
+          git config user.name "RipppXyz"
+          git config user.email "RipppXyz@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && { echo "Nothing to commit"; exit 0; }
+          git commit -q -m "Rulvix- ${NAME}"
+          git push
+
+      - name: Start the build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run build-apk.yml --ref "${GITHUB_REF_NAME}"
