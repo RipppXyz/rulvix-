@@ -109,6 +109,7 @@ fun HomeScreen(
     onNavigateToPluginManager: (() -> Unit)? = null,
     onOpenGiftBox: (() -> Unit)? = null,
     onOpenDownloads: (() -> Unit)? = null,
+    onOpenNotifications: (() -> Unit)? = null,
     viewModel: HomeViewModel = viewModel(),
     registry: PluginRegistry = PluginRegistry.Default,
     liquidBackdropController: LiquidBackdropController? = null,
@@ -853,6 +854,7 @@ fun HomeScreen(
                 hazeState = if (isPreviewActive) null else homeHazeState,
                 hasUpdateAvailable = updateState is UpdateCheckState.UpdateAvailable,
                 onUpdateBadgeClick = { showUpdateDialog = true },
+                onOpenNotifications = onOpenNotifications,
                 onOpenDownloads = onOpenDownloads,
                 liquidBackdropController = if (isPreviewActive) null else liquidBackdropController
             )

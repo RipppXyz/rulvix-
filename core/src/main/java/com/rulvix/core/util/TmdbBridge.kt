@@ -3652,22 +3652,32 @@ object TmdbBridge {
             out
         }
 
-    /** Popular films released in the last few days (drives the "New film release" notifications). */
-    suspend fun fetchNewReleases(client: OkHttpClient = DohDns.metadataClient): List<MediaItem> {
-        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val cal = java.util.Calendar.getInstance()
-        val to = fmt.format(cal.time)
-        cal.add(java.util.Calendar.DAY_OF_YEAR, -4)
-        val from = fmt.format(cal.time)
-        val url = appendApiKey(
-            "$BASE_URL/discover/movie?primary_release_date.gte=$from&primary_release_date.lte=$to&sort_by=popularity.desc&include_adult=false&vote_count.gte=0",
-            DEFAULT_API_KEY
-        )
-        return fetchCatalogRow(client, "New releases", url, "tmdb", forceItemType = MediaType.MOVIE)
-            ?.items.orEmpty()
-            .filter { !it.posterUrl.isNullOrBlank() }
-            .take(6)
-    }
+    /** Popular movies, series and anime released in the last few days (drives the new-release notifications). */
+    suspend fun fetchNewReleases(client: OkHttpClient = DohDns.metadataClient): List<MediaItem> =
+        coroutineScope {
+            val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            val cal = java.util.Calendar.getInstance()
+            val to = fmt.format(cal.time)
+            cal.add(java.util.Calendar.DAY_OF_YEAR, -7)
+            val from = fmt.format(cal.time)
+            val movieUrl = appendApiKey(
+                "$BASE_URL/discover/movie?primary_release_date.gte=$from&primary_release_date.lte=$to&sort_by=popularity.desc&include_adult=false&vote_count.gte=0",
+                DEFAULT_API_KEY
+            )
+            val tvUrl = appendApiKey(
+                "$BASE_URL/discover/tv?first_air_date.gte=$from&first_air_date.lte=$to&sort_by=popularity.desc&without_genres=16&include_adult=false",
+                DEFAULT_API_KEY
+            )
+            val animeUrl = appendApiKey(
+                "$BASE_URL/discover/tv?first_air_date.gte=$from&first_air_date.lte=$to&sort_by=popularity.desc&with_genres=16&with_original_language=ja",
+                DEFAULT_API_KEY
+            )
+            val movies = async { runCatching { fetchCatalogRow(client, "New releases", movieUrl, "tmdb", forceItemType = MediaType.MOVIE)?.items.orEmpty() }.getOrDefault(emptyList()) }
+            val series = async { runCatching { fetchCatalogRow(client, "New releases", tvUrl, "tmdb", forceItemType = MediaType.TV_SERIES)?.items.orEmpty() }.getOrDefault(emptyList()) }
+            val anime = async { runCatching { fetchCatalogRow(client, "New releases", animeUrl, "tmdb", forceItemType = MediaType.ANIME)?.items.orEmpty() }.getOrDefault(emptyList()) }
+            fun List<MediaItem>.usable(n: Int) = filter { !it.posterUrl.isNullOrBlank() }.take(n)
+            movies.await().usable(5) + series.await().usable(4) + anime.await().usable(4)
+        }
 
     /** Best-rated movies and series released over roughly the last month (TMDB discover, vote_average desc). */
     suspend fun discoverTopRatedRecent(client: OkHttpClient = DohDns.metadataClient): List<MediaItem> =

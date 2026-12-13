@@ -52,7 +52,7 @@ import com.rulvix.data.notifications.ReleaseNotifications
 import com.rulvix.ui.components.AppAsyncImage
 import com.rulvix.ui.theme.pressable
 
-/** In-app list of "New film release" notifications. The bottom navbar stays visible on this page. */
+/** In-app list of new movie / series / anime release notifications. The bottom navbar stays visible on this page. */
 @Composable
 fun NotificationsScreen(
     onBack: () -> Unit,
@@ -106,7 +106,7 @@ fun NotificationsScreen(
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Turn on notifications", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text("Get told when a new film is released.", color = Color(0xFFB3B3B3), fontSize = 15.sp)
+                    Text("Get told when a new movie, series or anime is released.", color = Color(0xFFB3B3B3), fontSize = 15.sp)
                 }
             }
         }
@@ -148,7 +148,7 @@ private fun NotificationRow(n: AppNotification, onClick: () -> Unit) {
         )
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text("New film release", color = Color(0xFFE50914), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(ReleaseNotifications.labelFor(n.mediaType), color = Color(0xFFE50914), fontSize = 14.sp, fontWeight = FontWeight.Bold)
             Text(
                 n.title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold,
                 maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp)

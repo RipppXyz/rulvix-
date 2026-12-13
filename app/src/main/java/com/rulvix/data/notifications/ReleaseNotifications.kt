@@ -83,12 +83,14 @@ object ReleaseNotifications {
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val firstRun = !prefs.contains(KEY_SEEN)
         val seen = (prefs.getString(KEY_SEEN, null)?.split(",") ?: emptyList()).filter { it.isNotBlank() }.toMutableSet()
-        val fresh = releases.filter { it.id !in seen }
+        // Movies keep their plain id (backwards compatible); series/anime are prefixed so TMDB ids never collide.
+        fun key(m: com.rulvix.core.model.MediaItem) = if (m.type == com.rulvix.core.model.MediaType.MOVIE) m.id else "${m.type.name}_${m.id}"
+        val fresh = releases.filter { key(it) !in seen }
         if (fresh.isEmpty()) return@withContext
         val now = System.currentTimeMillis()
         val added = fresh.map {
             AppNotification(
-                id = "rel_${it.id}",
+                id = "rel_${key(it)}",
                 mediaId = it.id,
                 mediaType = it.type.name,
                 title = it.title,
@@ -97,13 +99,17 @@ object ReleaseNotifications {
                 read = firstRun
             )
         }
-        seen.addAll(fresh.map { it.id })
+        seen.addAll(fresh.map { key(it) })
         prefs.edit().putString(KEY_SEEN, seen.toList().takeLast(200).joinToString(",")).apply()
         val merged = (added + readItems(app)).distinctBy { it.id }.take(MAX_ITEMS)
         writeItems(app, merged)
         _items.value = merged
         _unread.value = merged.count { !it.read }
-        if (push && !firstRun) added.forEach { post(app, it, fresh.first { f -> f.id == it.mediaId }.posterUrl) }
+        if (push && !firstRun) {
+            added.take(3).forEach { n ->
+                post(app, n, fresh.firstOrNull { f -> f.id == n.mediaId && f.type.name == n.mediaType }?.posterUrl)
+            }
+        }
     }
 
     private fun post(context: Context, n: AppNotification, posterUrl: String?) {
@@ -123,7 +129,7 @@ object ReleaseNotifications {
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_rulvix)
             .setColor(0xFFE50914.toInt())
-            .setContentTitle("New film release")
+            .setContentTitle(labelFor(n.mediaType))
             .setContentText(n.title)
             .setContentIntent(pending)
             .setAutoCancel(true)
@@ -138,13 +144,19 @@ object ReleaseNotifications {
         }
     }
 
+    fun labelFor(mediaType: String): String = when (mediaType) {
+        "ANIME" -> "New anime"
+        "TV_SERIES" -> "New series"
+        else -> "New movie"
+    }
+
     private fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= 26) {
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             if (nm.getNotificationChannel(CHANNEL_ID) == null) {
                 nm.createNotificationChannel(
-                    NotificationChannel(CHANNEL_ID, "New film releases", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                        description = "Tells you when a new film is released"
+                    NotificationChannel(CHANNEL_ID, "New releases", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                        description = "Tells you when a new movie, series or anime is released"
                     }
                 )
             }

@@ -335,6 +335,7 @@ fun TopHeaderBar(
     hasUpdateAvailable: Boolean = false,
     onUpdateBadgeClick: (() -> Unit)? = null,
     onOpenDownloads: (() -> Unit)? = null,
+    onOpenNotifications: (() -> Unit)? = null,
     liquidBackdropController: LiquidBackdropController? = null
 ) {
     val context = LocalContext.current
@@ -438,16 +439,19 @@ fun TopHeaderBar(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
-                        .clickable(enabled = onUpdateBadgeClick != null) { onUpdateBadgeClick?.invoke() },
+                        .clickable(enabled = onOpenNotifications != null || onUpdateBadgeClick != null) {
+                            if (onOpenNotifications != null) onOpenNotifications() else onUpdateBadgeClick?.invoke()
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = androidx.compose.material.icons.Icons.Outlined.Notifications,
-                        contentDescription = if (hasUpdateAvailable) "Update available" else "Notifications",
+                        contentDescription = "Notifications",
                         tint = Color.White,
                         modifier = Modifier.size(25.dp)
                     )
-                    if (hasUpdateAvailable) {
+                    val unreadCount by com.rulvix.data.notifications.ReleaseNotifications.unread.collectAsState()
+                    if (unreadCount > 0) {
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
@@ -457,7 +461,7 @@ fun TopHeaderBar(
                                 .background(Color(0xFFE50914)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(text = "1", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text(text = if (unreadCount > 9) "9+" else unreadCount.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

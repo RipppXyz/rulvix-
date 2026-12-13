@@ -782,6 +782,7 @@ fun AppNavHost(
                     liquidBackdropController = if (captureLiquidBackdrop && isHomeActiveRoute) liquidBackdropController else null,
                     onOpenGiftBox = null,
                     onOpenDownloads = { navController.navigateSafely("downloads") },
+                    onOpenNotifications = { navController.navigateSafely("notifications") },
                     modifier = Modifier
                         .fillMaxSize()
                         .hazeSource(state = navbarHazeState),
@@ -1095,7 +1096,7 @@ fun AppNavHost(
                 popEnterTransition = { fadeIn(animationSpec = tween(200)) },
                 popExitTransition = { fadeOut(animationSpec = tween(200)) }
             ) {
-                com.rulvix.ui.music.MusicHomeScreen(
+                com.rulvix.ui.music.MusicComingSoonScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .hazeSource(state = navbarHazeState)
