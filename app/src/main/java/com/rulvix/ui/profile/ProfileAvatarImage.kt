@@ -114,14 +114,16 @@ fun ProfileAvatarImage(
         }
     }
 
+    // Square avatar with softly rounded corners (Netflix-style profile tile).
+    val avatarShape = androidx.compose.foundation.shape.RoundedCornerShape((size.value * 0.07f).coerceAtLeast(3f).dp)
     Box(
         modifier = modifier
             .size(size)
             .aspectRatio(1f)
-            .clip(CircleShape)
+            .clip(avatarShape)
             .then(
                 if (borderColor != null && borderWidth > 0.dp) {
-                    Modifier.border(borderWidth, borderColor, CircleShape)
+                    Modifier.border(borderWidth, borderColor, avatarShape)
                 } else {
                     Modifier
                 }

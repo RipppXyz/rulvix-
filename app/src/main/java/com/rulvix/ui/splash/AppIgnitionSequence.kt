@@ -2,6 +2,7 @@ package com.rulvix.ui.splash
 
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.layout.Box
@@ -17,6 +18,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -40,9 +43,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  * HomeRevealInitialScale and OpticalHoldSafetyCeilingMs are also read by HomeScreen / MainActivity.
  */
 object AppIgnitionTokens {
-    const val IntroDurationMs: Int = 2100
-    const val MinHoldMs: Long = 2900L
-    const val NonHomeHoldFloorMs: Long = 2300L
+    const val IntroDurationMs: Int = 2600
+    const val MinHoldMs: Long = 3000L
+    const val NonHomeHoldFloorMs: Long = 2600L
     const val OpticalHoldSafetyCeilingMs: Long = 8000L
     const val ZoomDurationMs: Int = 1300
     const val TouchUnlockMs: Long = 900L
@@ -72,9 +75,10 @@ fun AppIgnitionSequence(
     val isAmoled = LocalAmoledMode.current
     val baseBg = if (isAmoled) EuthopiarColors.AmoledBackground else EuthopiarColors.Background
 
-    val logoAlpha = remember { mutableFloatStateOf(1f) }
+    val logoAlpha = remember { mutableFloatStateOf(0f) }
     val logoScale = remember { mutableFloatStateOf(1f) }
-    val paintProgress = remember { mutableFloatStateOf(0f) }
+    val streakProgress = remember { mutableFloatStateOf(0f) }
+    val streakFade = remember { mutableFloatStateOf(1f) }
     val curtainAlpha = remember { mutableFloatStateOf(1f) }
     var isTouchUnlocked by remember { mutableStateOf(false) }
 
@@ -86,14 +90,20 @@ fun AppIgnitionSequence(
         while (isActive) {
             val done = androidx.compose.runtime.withFrameNanos { frameNs ->
                 val f = ((frameNs - introStartNs) / 1_000_000f / introMs).coerceIn(0f, 1f)
-                // Paint the wordmark stroke by stroke with a soft ease-in-out.
-                paintProgress.floatValue = if (f < 0.5f) 2f * f * f else 1f - ((-2f * f + 2f) * (-2f * f + 2f)) / 2f
+                // 0..0.18 logo fades in, 0.18..0.42 hold, 0.38..0.62 logo dissolves,
+                // 0.36..1 coloured light streaks sweep sideways out of the centre.
+                val fadeIn = (f / 0.18f).coerceIn(0f, 1f)
+                val fadeOut = ((f - 0.38f) / 0.24f).coerceIn(0f, 1f)
+                logoAlpha.floatValue = fadeIn * (1f - fadeOut)
+                logoScale.floatValue = 0.92f + 0.08f * AppIgnitionTokens.IntroEase.transform(fadeIn) + 0.06f * f
+                val sp = ((f - 0.36f) / 0.64f).coerceIn(0f, 1f)
+                streakProgress.floatValue = AppIgnitionTokens.ZoomEase.transform(sp)
                 f >= 1f
             }
             if (done) break
         }
-        paintProgress.floatValue = 1f
-        logoAlpha.floatValue = 1f
+        streakProgress.floatValue = 1f
+        logoAlpha.floatValue = 0f
         logoScale.floatValue = 1f
 
         // 2. Hold until Home data (or onboarding / pin lock) is ready, with a safety ceiling
@@ -126,7 +136,7 @@ fun AppIgnitionSequence(
             while (isActive) {
                 val done = androidx.compose.runtime.withFrameNanos { frameNs ->
                     val f = ((frameNs - startNs) / 1_000_000f / dur).coerceIn(0f, 1f)
-                    logoAlpha.floatValue = 1f - f
+                    streakFade.floatValue = 1f - f
                     curtainAlpha.floatValue = 1f - f
                     f >= 1f
                 }
@@ -151,7 +161,7 @@ fun AppIgnitionSequence(
                     // exponential scale feels uniform in speed while zooming
                     logoScale.floatValue = Math.pow(maxScale.toDouble(), e.toDouble()).toFloat()
                     // logo dissolves in the second half; curtain follows slightly earlier
-                    logoAlpha.floatValue = (1f - ((f - 0.45f) / 0.55f)).coerceIn(0f, 1f)
+                    streakFade.floatValue = (1f - ((f - 0.35f) / 0.65f)).coerceIn(0f, 1f)
                     curtainAlpha.floatValue = (1f - (f / 0.8f)).coerceIn(0f, 1f)
                     AppLaunchCoordinator.updateHomeRevealProgress(e)
                     f >= 1f
@@ -164,6 +174,7 @@ fun AppIgnitionSequence(
         }
 
         logoAlpha.floatValue = 0f
+        streakFade.floatValue = 0f
         curtainAlpha.floatValue = 0f
         AppLaunchCoordinator.notifyIgnitionFinished()
         onIgnitionFinished()
@@ -187,6 +198,7 @@ fun AppIgnitionSequence(
                 .graphicsLayer { alpha = curtainAlpha.floatValue }
                 .background(baseBg)
         )
+        // Coloured light streaks sweeping sideways (drawn only; no bitmaps, very light on RAM).
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
@@ -194,95 +206,62 @@ fun AppIgnitionSequence(
                     val sc = logoScale.floatValue
                     scaleX = sc
                     scaleY = sc
-                    alpha = logoAlpha.floatValue
+                    alpha = streakFade.floatValue
                 }
         ) {
-            drawRulvixWordmark(paintProgress.floatValue)
+            drawLightStreaks(streakProgress.floatValue)
         }
+        Image(
+            painter = painterResource(id = R.drawable.reu_logo),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .size(width = 220.dp, height = 110.dp)
+                .graphicsLayer {
+                    val sc = logoScale.floatValue
+                    scaleX = sc
+                    scaleY = sc
+                    alpha = logoAlpha.floatValue
+                }
+        )
     }
 }
 
-private fun p(x: Float, y: Float) = Offset(x, y)
-
-private class WordmarkGlyph(val color: Color, val width: Float, val strokes: List<List<Offset>>)
-
-/** R U L V I X, each letter in its own accent colour, drawn as thick round-capped strokes. */
-private val WordmarkGlyphs = listOf(
-    WordmarkGlyph(
-        Color(0xFFE50914), 0.9f,
-        listOf(
-            listOf(p(0f, 1f), p(0f, 0f), p(0.62f, 0f), p(0.9f, 0.12f), p(0.9f, 0.36f), p(0.62f, 0.5f), p(0f, 0.5f)),
-            listOf(p(0.4f, 0.5f), p(0.95f, 1f))
-        )
-    ),
-    WordmarkGlyph(
-        Color(0xFF38BDF8), 0.9f,
-        listOf(listOf(p(0f, 0f), p(0f, 0.7f), p(0.12f, 0.93f), p(0.45f, 1f), p(0.78f, 0.93f), p(0.9f, 0.7f), p(0.9f, 0f)))
-    ),
-    WordmarkGlyph(
-        Color(0xFF3DDC4B), 0.8f,
-        listOf(listOf(p(0f, 0f), p(0f, 1f), p(0.8f, 1f)))
-    ),
-    WordmarkGlyph(
-        Color(0xFF2F6BFF), 1f,
-        listOf(listOf(p(0f, 0f), p(0.5f, 1f), p(1f, 0f)))
-    ),
-    WordmarkGlyph(
-        Color(0xFFF5B301), 0.1f,
-        listOf(listOf(p(0.05f, 0f), p(0.05f, 1f)))
-    ),
-    WordmarkGlyph(
-        Color(0xFF9B5CFF), 1f,
-        listOf(listOf(p(0f, 0f), p(1f, 1f)), listOf(p(1f, 0f), p(0f, 1f)))
-    ),
+private val StreakColors = listOf(
+    Color(0xFFE50914), // Netflix red
+    Color(0xFF38BDF8), // sky blue
+    Color(0xFF3DDC4B), // green
+    Color(0xFF2F6BFF), // blue
+    Color(0xFFF5B301), // amber
+    Color(0xFF9B5CFF), // violet
 )
 
-private fun DrawScope.drawRulvixWordmark(progress: Float) {
-    val gap = 0.38f
-    val totalUnits = WordmarkGlyphs.sumOf { it.width.toDouble() }.toFloat() + gap * (WordmarkGlyphs.size - 1)
-    val u = size.width * 0.82f / totalUnits
-    val h = u * 1.55f
-    val left = (size.width - totalUnits * u) / 2f
-    val top = (size.height - h) / 2f
-    val stroke = u * 0.2f
-
-    // Total painted length across all strokes so speed is uniform between letters.
-    var total = 0f
-    var xOff = 0f
-    for (g in WordmarkGlyphs) {
-        for (st in g.strokes) {
-            for (i in 0 until st.size - 1) {
-                total += kotlin.math.hypot((st[i + 1].x - st[i].x) * g.width * u, (st[i + 1].y - st[i].y) * h)
-            }
-        }
-    }
-    var budget = progress.coerceIn(0f, 1f) * total
-    var tip: Offset? = null
-    var tipColor = Color.White
-    xOff = 0f
-    loop@ for (g in WordmarkGlyphs) {
-        for (st in g.strokes) {
-            for (i in 0 until st.size - 1) {
-                val a = Offset(left + (xOff + st[i].x * g.width) * u, top + st[i].y * h)
-                val b = Offset(left + (xOff + st[i + 1].x * g.width) * u, top + st[i + 1].y * h)
-                val len = kotlin.math.hypot(b.x - a.x, b.y - a.y)
-                if (budget <= 0f) break@loop
-                val f = if (len <= 0f) 1f else (budget / len).coerceAtMost(1f)
-                val end = Offset(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f)
-                drawLine(g.color, a, end, strokeWidth = stroke, cap = StrokeCap.Round)
-                tip = end
-                tipColor = g.color
-                budget -= len
-                if (f < 1f) break@loop
-            }
-        }
-        xOff += g.width + gap
-    }
-    // Brush tip while painting.
-    if (progress in 0.001f..0.999f) {
-        tip?.let {
-            drawCircle(Color.White.copy(alpha = 0.9f), radius = stroke * 0.38f, center = it)
-            drawCircle(tipColor.copy(alpha = 0.25f), radius = stroke * 0.9f, center = it)
-        }
+/**
+ * Netflix-style light streaks: thin vertical glowing lines start stacked in the centre and slide
+ * sideways, opening a gap in the middle. [progress] runs 0..1.
+ */
+private fun DrawScope.drawLightStreaks(progress: Float) {
+    if (progress <= 0f) return
+    val cx = size.width / 2f
+    val count = 30
+    val spread = size.width * 0.62f
+    for (i in 0 until count) {
+        // Deterministic pseudo-random spread in -1..1, widest streaks travel the farthest.
+        val r = ((i * 0.6180339f) % 1f) * 2f - 1f
+        val w = (2f + ((i * 37) % 7)) * 1.6f
+        val delay = ((i * 13) % 10) / 10f * 0.25f
+        val local = ((progress - delay) / (1f - delay)).coerceIn(0f, 1f)
+        val x = cx + r * spread * local
+        val a = (kotlin.math.sin(local * Math.PI.toFloat()).coerceIn(0f, 1f) * 0.9f + 0.1f * local)
+        val color = StreakColors[i % StreakColors.size]
+        val brush = Brush.verticalGradient(
+            0f to Color.Transparent,
+            0.25f to color.copy(alpha = a),
+            0.75f to color.copy(alpha = a),
+            1f to Color.Transparent
+        )
+        // soft glow
+        drawRect(brush, topLeft = Offset(x - w * 2.2f, 0f), size = Size(w * 4.4f, size.height), alpha = 0.22f)
+        drawRect(brush, topLeft = Offset(x - w / 2f, 0f), size = Size(w, size.height))
     }
 }

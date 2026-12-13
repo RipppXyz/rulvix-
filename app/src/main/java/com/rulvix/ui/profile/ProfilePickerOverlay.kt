@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -109,7 +110,7 @@ fun ProfilePickerOverlay(
             ProfileRepository.selectProfile(profile.id)
             pickedId = profile.id
             scope.launch {
-                pick.animateTo(1f, tween(650, easing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)))
+                pick.animateTo(1f, tween(1250, easing = androidx.compose.animation.core.LinearEasing))
                 onPicked()
             }
         }
@@ -117,7 +118,10 @@ fun ProfilePickerOverlay(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black)
+                .drawBehind {
+                    val t = ((pick.value - 0.6f) / 0.4f).coerceIn(0f, 1f)
+                    drawRect(Color.Black, alpha = 1f - t * t * (3f - 2f * t))
+                }
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
@@ -129,7 +133,7 @@ fun ProfilePickerOverlay(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(330.dp)
-                        .graphicsLayer { alpha = 0.55f * (1f - pick.value) }
+                        .graphicsLayer { alpha = 0.55f * (1f - (pick.value / 0.25f).coerceIn(0f, 1f)) }
                 ) {
                     val rows = posters.chunked(4).take(2)
                     rows.forEachIndexed { rowIdx, row ->
@@ -160,6 +164,7 @@ fun ProfilePickerOverlay(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(340.dp)
+                    .graphicsLayer { alpha = 1f - (pick.value / 0.25f).coerceIn(0f, 1f) }
                     .background(
                         Brush.verticalGradient(
                             listOf(Color(0x66000000), Color(0xCC000000), Color.Black)
@@ -172,7 +177,7 @@ fun ProfilePickerOverlay(
                     .statusBarsPadding()
                     .navigationBarsPadding()
                     .padding(horizontal = 24.dp)
-                    .graphicsLayer { alpha = 1f - (pick.value * 1.6f).coerceAtMost(1f) * if (pickedId == null) 0f else 1f },
+                    .graphicsLayer { alpha = 1f - (pick.value / 0.22f).coerceIn(0f, 1f) },
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Spacer(Modifier.height(28.dp))
@@ -254,24 +259,34 @@ fun ProfilePickerOverlay(
                 }
             }
 
-            // Selected avatar glides from its tile to the bottom-right profile tab and shrinks into it.
+            // Selected avatar: moves to the centre and grows, holds for a beat, then glides into the
+            // bottom-right profile tab while the screen dissolves (Netflix-style hand-off).
             val chosen = profiles.firstOrNull { it.id == pickedId }
             if (chosen != null) {
-                val targetX = with(density) { cfg.screenWidthDp.dp.toPx() } - with(density) { 44.dp.toPx() }
-                val targetY = with(density) { cfg.screenHeightDp.dp.toPx() } - with(density) { 64.dp.toPx() }
+                val screenW = with(density) { cfg.screenWidthDp.dp.toPx() }
+                val screenH = with(density) { cfg.screenHeightDp.dp.toPx() }
+                val tabX = screenW - with(density) { 44.dp.toPx() }
+                val tabY = screenH - with(density) { 64.dp.toPx() }
                 val sizePx = with(density) { 88.dp.toPx() }
                 Box(
                     modifier = Modifier
                         .size(88.dp)
                         .graphicsLayer {
+                            fun smooth(x: Float): Float { val c = x.coerceIn(0f, 1f); return c * c * (3f - 2f * c) }
                             val t = pick.value
-                            val e = t * t * (3f - 2f * t)
-                            translationX = pickedCenter.x - sizePx / 2f + (targetX - pickedCenter.x) * e
-                            translationY = pickedCenter.y - sizePx / 2f + (targetY - pickedCenter.y) * e
-                            val sc = 1f + 0.35f * kotlin.math.sin(t * Math.PI.toFloat()) - 0.7f * e
+                            val toCenter = smooth(t / 0.30f)
+                            val toTab = smooth((t - 0.58f) / 0.42f)
+                            val cx0 = pickedCenter.x + (screenW / 2f - pickedCenter.x) * toCenter
+                            val cy0 = pickedCenter.y + (screenH / 2f - pickedCenter.y) * toCenter
+                            val cx = cx0 + (tabX - cx0) * toTab
+                            val cy = cy0 + (tabY - cy0) * toTab
+                            translationX = cx - sizePx / 2f
+                            translationY = cy - sizePx / 2f
+                            val breathe = 0.03f * kotlin.math.sin(((t - 0.3f) / 0.28f).coerceIn(0f, 1f) * Math.PI.toFloat())
+                            val sc = 1f + 0.45f * toCenter + breathe - (1.45f - 0.3f) * toTab
                             scaleX = sc
                             scaleY = sc
-                            alpha = 1f - ((t - 0.8f) / 0.2f).coerceIn(0f, 1f)
+                            alpha = 1f - ((t - 0.92f) / 0.08f).coerceIn(0f, 1f)
                         }
                 ) {
                     ProfileAvatarImage(

@@ -22,7 +22,10 @@ internal fun matchesSearchTokens(title: String, query: String): Boolean {
     if (normQuery.isNotBlank() && normTitle.contains(normQuery)) return true
     if (rawQuery.isNotBlank() && rawTitle.contains(rawQuery)) return true
     val tokens = normQuery.split(' ').filter { it.isNotBlank() }
-    return tokens.isNotEmpty() && tokens.all { normTitle.contains(it) }
+    if (tokens.isNotEmpty() && tokens.all { normTitle.contains(it) }) return true
+    // "spiderman" must match "Spider-Man": compare with all separators removed.
+    val compactQuery = normQuery.replace(" ", "")
+    return compactQuery.length >= 4 && normTitle.replace(" ", "").contains(compactQuery)
 }
 
 private fun parseRecencyScore(item: MediaItem): Int {
@@ -112,6 +115,16 @@ private fun tokenTolerance(len: Int): Int = when {
  * query token has no acceptable match.
  */
 internal fun fuzzyTitleScore(title: String, query: String): Int? {
+    val compactQuery = normalizeSearchText(query).replace(" ", "")
+    if (compactQuery.length >= 4 && normalizeSearchText(title).replace(" ", "").contains(compactQuery)) return 0
+    // Whole-word typos such as "sapiderman" -> "Spider-Man": compare compact forms with tolerance.
+    val compactTitle = normalizeSearchText(title).replace(" ", "")
+    if (compactQuery.length >= 6 && compactTitle.length >= compactQuery.length - 2) {
+        val tolC = if (compactQuery.length >= 9) 2 else 1
+        val head = compactTitle.take(compactQuery.length)
+        val d = minOf(editDistance(compactQuery, head, tolC), editDistance(compactQuery, compactTitle, tolC))
+        if (d <= tolC) return d
+    }
     val q = normalizeSearchText(query).split(' ').filter { it.isNotBlank() }
     if (q.isEmpty()) return null
     val t = normalizeSearchText(title).split(' ').filter { it.isNotBlank() }
@@ -154,4 +167,23 @@ fun suggestCorrection(pool: List<MediaItem>, query: String): String? {
     val best = fuzzyMatchItems(pool, query, 1).firstOrNull() ?: return null
     val corrected = best.title.trim()
     return corrected.takeIf { !normalizeSearchText(it).equals(normalizeSearchText(query), ignoreCase = true) }
+}
+
+private val COMPOUND_SUFFIXES = listOf("man", "woman", "verse", "boy", "girl", "land", "world", "king", "queen", "wars", "stone", "fall", "bird")
+
+/**
+ * Alternative spellings for run-together words, e.g. "spiderman" -> "spider-man", "spider man".
+ */
+fun compoundVariants(query: String): List<String> {
+    val q = query.trim().lowercase(Locale.US)
+    if (q.contains(' ') || q.contains('-') || q.length < 6) return emptyList()
+    val out = ArrayList<String>()
+    for (suffix in COMPOUND_SUFFIXES) {
+        if (q.endsWith(suffix) && q.length - suffix.length >= 3) {
+            val head = q.dropLast(suffix.length)
+            out += "$head-$suffix"
+            out += "$head $suffix"
+        }
+    }
+    return out.distinct()
 }

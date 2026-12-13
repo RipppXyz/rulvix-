@@ -20,6 +20,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
@@ -130,6 +135,8 @@ fun SearchScreen(
     val selectedSort by viewModel.selectedSort.collectAsState()
     val cachedTrending by viewModel.cachedTrendingItems.collectAsState()
     val typoFix by viewModel.correction.collectAsState()
+    val countryTop by viewModel.countryTop.collectAsState()
+    val genreRows by viewModel.genreRows.collectAsState()
     val localMatches by viewModel.localMatches.collectAsState()
     val submittedQuery by viewModel.submittedQuery.collectAsState()
     val isRefining by viewModel.isRefining.collectAsState()
@@ -780,7 +787,30 @@ fun SearchScreen(
                                     }
                                 }
 
-                                // 2. Trending Today Section
+                                // Genre chips (Netflix-style browse row)
+                                item(key = "genre_chips") {
+                                    androidx.compose.foundation.lazy.LazyRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(bottom = Dimens.spacing12)
+                                    ) {
+                                        items(com.rulvix.core.util.TmdbBridge.SEARCH_GENRES.map { it.first }) { g ->
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(50))
+                                                    .background(Color(0x332A2A2A).copy(alpha = 0.8f))
+                                                    .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(50))
+                                                    .clickable { viewModel.searchGenre(g) }
+                                                    .padding(horizontal = 16.dp, vertical = 9.dp)
+                                            ) {
+                                                Text(g, color = Color.White, fontSize = 13.sp)
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // 2. Top Searches Section
                                 item(key = "trending_header") {
                                     Column(
                                         modifier = Modifier
@@ -791,7 +821,7 @@ fun SearchScreen(
                                             .padding(top = Dimens.spacing8, bottom = Dimens.spacing4)
                                     ) {
                                         Text(
-                                            text = "Trending today",
+                                            text = "Top Searches",
                                             style = SearchTokens.SectionLabel
                                         )
                                         Spacer(modifier = Modifier.height(Dimens.spacing8))
@@ -1216,31 +1246,19 @@ fun SearchScreen(
                                                     }
                                                 }
 
-                                                // Trending suggestions below
-                                                if (cachedTrending.isNotEmpty()) {
-                                                    Spacer(modifier = Modifier.height(Dimens.spacing32))
-                                                    Text(
-                                                        text = "Popular right now",
-                                                        style = SearchTokens.SectionLabel,
-                                                        modifier = Modifier.align(Alignment.Start)
-                                                    )
-                                                    Spacer(modifier = Modifier.height(Dimens.spacing8))
-                                                    SearchHairlineDivider()
-                                                }
                                             }
                                         }
 
-                                        if (cachedTrending.isNotEmpty()) {
-                                            itemsIndexed(
-                                                items = cachedTrending.take(6),
-                                                key = { _, item -> "empty_trending_${item.id}_${item.provider ?: "p"}" }
-                                            ) { index, item ->
-                                                TrendingRankedRow(
-                                                    rank = index + 1,
-                                                    item = item,
-                                                    onClick = { onMediaClick(item) },
-                                                    modifier = Modifier.animateItem()
-                                                )
+                                        // No match: top results follow the profile's country (global trending as fallback).
+                                        val fallbackTop = countryTop.ifEmpty { cachedTrending }
+                                        if (fallbackTop.isNotEmpty()) {
+                                            item(key = "empty_top_results") {
+                                                PosterRow(title = "Top Results", items = fallbackTop.take(24), onClick = { onMediaClick(it) })
+                                            }
+                                        }
+                                        genreRows.forEach { (label, rowItems) ->
+                                            item(key = "empty_genre_row_$label") {
+                                                PosterRow(title = label, items = rowItems, onClick = { onMediaClick(it) })
                                             }
                                         }
                                     }
@@ -1376,57 +1394,19 @@ fun SearchScreen(
                                                 }
                                             }
                                         } else {
-                                            itemsIndexed(
-                                                items = filteredResults,
-                                                key = { _, item -> "${item.id}_${item.provider ?: "item"}" }
-                                            ) { index, item ->
-                                                val isInitialBatch = remember(activeQuery) {
-                                                    !resultsListState.isScrollInProgress && resultsListState.firstVisibleItemIndex == 0 && index < 5
-                                                }
-                                                val rowAnim = remember(item.id, activeQuery) { Animatable(if (reduceMotion || !isInitialBatch) 1f else 0f) }
-                                                LaunchedEffect(item.id, activeQuery) {
-                                                    if (!reduceMotion && isInitialBatch) {
-                                                        val staggerDelay = index * Motion.DurationStaggerStep
-                                                        delay(staggerDelay.toLong())
-                                                        rowAnim.animateTo(1f, animationSpec = EuthopiarMotionTokens.SpringSheet)
-                                                    } else {
-                                                        rowAnim.snapTo(1f)
+                                            item(key = "top_results") {
+                                                PosterRow(
+                                                    title = "Top Results",
+                                                    items = filteredResults.take(24),
+                                                    onClick = {
+                                                        viewModel.commitSearch(activeQuery)
+                                                        onMediaClick(it)
                                                     }
-                                                }
-                                                val rowModifier = Modifier
-                                                    .animateItem()
-                                                    .graphicsLayer {
-                                                        alpha = rowAnim.value
-                                                        translationY = (1f - rowAnim.value) * 8.dp.toPx()
-                                                    }
-
-                                                if (index == 0) {
-                                                    // 1. Best match row (larger layout)
-                                                    BestMatchResultRow(
-                                                        item = item,
-                                                        onPlay = {
-                                                            if (onPlayMedia != null) {
-                                                                onPlayMedia(item)
-                                                            } else {
-                                                                onMediaClick(item)
-                                                            }
-                                                        },
-                                                        onClick = {
-                                                            viewModel.commitSearch(activeQuery)
-                                                            onMediaClick(item)
-                                                        },
-                                                        modifier = rowModifier
-                                                    )
-                                                } else {
-                                                    // 2. Compact Result Row
-                                                    CompactResultRow(
-                                                        item = item,
-                                                        onClick = {
-                                                            viewModel.commitSearch(activeQuery)
-                                                            onMediaClick(item)
-                                                        },
-                                                        modifier = rowModifier
-                                                    )
+                                                )
+                                            }
+                                            genreRows.forEach { (label, rowItems) ->
+                                                item(key = "genre_row_$label") {
+                                                    PosterRow(title = label, items = rowItems, onClick = { onMediaClick(it) })
                                                 }
                                             }
                                         }
@@ -1514,5 +1494,50 @@ private fun SearchSubmitActionRow(
             style = AppTypography.bodySmall.copy(color = SearchTokens.TextMuted),
             maxLines = 1
         )
+    }
+}
+
+
+/** Netflix-style horizontal poster row; poster width follows the Appearance poster-size setting. */
+@Composable
+private fun PosterRow(
+    title: String,
+    items: List<com.rulvix.core.model.MediaItem>,
+    onClick: (com.rulvix.core.model.MediaItem) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (items.isEmpty()) return
+    val scaleMode = com.rulvix.ui.components.LocalCardScaleMode.current
+    val posterWidth = com.rulvix.ui.components.CardDimensions.verticalWidth(scaleMode)
+    Column(modifier = modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp)) {
+        Text(
+            text = title,
+            color = Color.White,
+            fontSize = 19.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(bottom = 10.dp)
+        )
+        androidx.compose.foundation.lazy.LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(end = 16.dp)
+        ) {
+            items(items, key = { "${it.type}_${it.id}_${it.provider ?: "p"}" }) { item ->
+                Box(
+                    modifier = Modifier
+                        .width(posterWidth)
+                        .aspectRatio(2f / 3f)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(com.rulvix.ui.theme.SurfaceLow)
+                        .clickable { onClick(item) }
+                ) {
+                    com.rulvix.ui.components.AppAsyncImage(
+                        model = item.posterUrl ?: item.backdropUrl,
+                        contentDescription = item.title,
+                        titleForFallback = item.title,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+        }
     }
 }

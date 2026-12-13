@@ -3617,6 +3617,60 @@ object TmdbBridge {
         }
     }
 
+    /** Genre chips shown on the search landing page: label to (movie genre ids, tv genre ids). */
+    val SEARCH_GENRES: List<Pair<String, Pair<String, String>>> = listOf(
+        "Action" to ("28" to "10759"),
+        "Comedy" to ("35" to "35"),
+        "Drama" to ("18" to "18"),
+        "Horror" to ("27" to "9648"),
+        "Sci-Fi" to ("878" to "10765"),
+        "Thriller" to ("53" to "80"),
+        "Romance" to ("10749" to "18"),
+        "Animation" to ("16" to "16"),
+        "Crime" to ("80" to "80"),
+        "Fantasy" to ("14" to "10765"),
+        "Family" to ("10751" to "10751"),
+        "Documentary" to ("99" to "99")
+    )
+
+    /** Popular movies and series produced in [countryCode] (ISO 3166-1 alpha-2), interleaved. */
+    suspend fun discoverCountryItems(countryCode: String, client: OkHttpClient = DohDns.metadataClient): List<MediaItem> =
+        coroutineScope {
+            val cc = countryCode.trim().uppercase(Locale.US)
+            if (cc.length != 2) return@coroutineScope emptyList()
+            val movieUrl = appendApiKey("$BASE_URL/discover/movie?with_origin_country=$cc&sort_by=popularity.desc&include_adult=false", DEFAULT_API_KEY)
+            val tvUrl = appendApiKey("$BASE_URL/discover/tv?with_origin_country=$cc&sort_by=popularity.desc", DEFAULT_API_KEY)
+            val movies = async { fetchCatalogRow(client, cc, movieUrl, "tmdb", forceItemType = MediaType.MOVIE)?.items.orEmpty() }
+            val tv = async { fetchCatalogRow(client, cc, tvUrl, "tmdb", forceItemType = MediaType.TV_SERIES)?.items.orEmpty() }
+            val m = movies.await()
+            val t = tv.await()
+            val out = ArrayList<MediaItem>(m.size + t.size)
+            for (i in 0 until maxOf(m.size, t.size)) {
+                m.getOrNull(i)?.let(out::add)
+                t.getOrNull(i)?.let(out::add)
+            }
+            out
+        }
+
+    /** Popular movies and series for a genre chip (movies and TV interleaved). */
+    suspend fun discoverGenreItems(genre: String, client: OkHttpClient = DohDns.metadataClient): List<MediaItem> =
+        coroutineScope {
+            val ids = SEARCH_GENRES.firstOrNull { it.first.equals(genre, ignoreCase = true) }?.second
+                ?: return@coroutineScope emptyList()
+            val movieUrl = appendApiKey("$BASE_URL/discover/movie?with_genres=${ids.first}&sort_by=popularity.desc&include_adult=false", DEFAULT_API_KEY)
+            val tvUrl = appendApiKey("$BASE_URL/discover/tv?with_genres=${ids.second}&sort_by=popularity.desc", DEFAULT_API_KEY)
+            val movies = async { fetchCatalogRow(client, genre, movieUrl, "tmdb", forceItemType = MediaType.MOVIE)?.items.orEmpty() }
+            val tv = async { fetchCatalogRow(client, genre, tvUrl, "tmdb", forceItemType = MediaType.TV_SERIES)?.items.orEmpty() }
+            val m = movies.await()
+            val t = tv.await()
+            val out = ArrayList<MediaItem>(m.size + t.size)
+            for (i in 0 until maxOf(m.size, t.size)) {
+                m.getOrNull(i)?.let(out::add)
+                t.getOrNull(i)?.let(out::add)
+            }
+            out
+        }
+
     /**
      * Searches TMDB across both Movies and TV Shows, returning rich MediaItems for Search Cards.
      */

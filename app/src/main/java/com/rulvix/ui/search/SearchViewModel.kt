@@ -121,8 +121,43 @@ class SearchViewModel(
 
     private var searchJob: Job? = null
 
+    private val _countryTop = MutableStateFlow<List<MediaItem>>(emptyList())
+    /** Popular titles from the active profile's country (shown when a query has no match). */
+    val countryTop: StateFlow<List<MediaItem>> = _countryTop.asStateFlow()
+
+    private val _genreRows = MutableStateFlow<List<Pair<String, List<MediaItem>>>>(emptyList())
+    /** Netflix-style recommendation rows shown under the search results. */
+    val genreRows: StateFlow<List<Pair<String, List<MediaItem>>>> = _genreRows.asStateFlow()
+    private var extrasCountry: String? = "__none__"
+
+    fun loadSearchExtras() {
+        val country = profileManager.activeProfile.value.countryCode
+        if (extrasCountry == country && _genreRows.value.isNotEmpty()) return
+        extrasCountry = country
+        viewModelScope.launch {
+            try {
+                if (country != null) {
+                    _countryTop.value = com.rulvix.core.util.TmdbBridge.discoverCountryItems(country)
+                }
+                val defs = listOf("Exciting Movies" to "Action", "Family Movies" to "Family", "Comedy Movies" to "Comedy", "Drama" to "Drama")
+                val rows = ArrayList<Pair<String, List<MediaItem>>>()
+                for ((label, genre) in defs) {
+                    val items = com.rulvix.core.util.TmdbBridge.discoverGenreItems(genre)
+                    if (items.isNotEmpty()) {
+                        rows.add(label to items.take(20))
+                        _genreRows.value = rows.toList()
+                    }
+                }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                android.util.Log.w("SearchViewModel", "Failed to load search extras", e)
+            }
+        }
+    }
+
     init {
         loadTrending()
+        loadSearchExtras()
     }
 
     fun setTypeFilter(type: MediaType?) {
@@ -304,15 +339,18 @@ class SearchViewModel(
                         _uiState.value = SearchUiState.Results(query, snapshot.items)
                     }
                     !snapshot.isRefining -> {
-                        val fixed = suggestCorrection(fuzzyPool(), query)
-                        if (fixed != null && allowCorrection && _correction.value == null) {
-                            // Retry once with the closest known title; keep the typo note for the UI.
-                            val retry = repository.searchGlobalProgressive(fixed)
-                                .firstOrNull { it.items.isNotEmpty() || !it.isRefining }
-                            if (retry != null && retry.items.isNotEmpty()) {
-                                _correction.value = query to fixed
-                                _uiState.value = SearchUiState.Results(fixed, retry.items)
-                                return@collect
+                        if (allowCorrection && _correction.value == null) {
+                            // Retry with the closest known title and run-together-word variants.
+                            val candidates = (listOfNotNull(suggestCorrection(fuzzyPool(), query)) + compoundVariants(query))
+                                .distinct()
+                            for (candidate in candidates) {
+                                val retry = repository.searchGlobalProgressive(candidate)
+                                    .firstOrNull { it.items.isNotEmpty() || !it.isRefining }
+                                if (retry != null && retry.items.isNotEmpty()) {
+                                    _correction.value = query to candidate
+                                    _uiState.value = SearchUiState.Results(candidate, retry.items)
+                                    return@collect
+                                }
                             }
                         }
                         _uiState.value = SearchUiState.Empty(query)
@@ -327,6 +365,26 @@ class SearchViewModel(
                 error = e.toUserError(),
                 message = ""
             )
+        }
+    }
+
+    /** Genre browse from the search landing page (Netflix-style genre chips). */
+    fun searchGenre(genre: String) {
+        searchJob?.cancel()
+        _localMatches.value = emptyList()
+        _correction.value = null
+        _submittedQuery.value = genre
+        currentQuery.value = genre
+        isResultsActive.value = true
+        _uiState.value = SearchUiState.Searching
+        searchJob = viewModelScope.launch {
+            val items = try {
+                com.rulvix.core.util.TmdbBridge.discoverGenreItems(genre)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                emptyList()
+            }
+            _uiState.value = if (items.isEmpty()) SearchUiState.Empty(genre) else SearchUiState.Results(genre, items)
         }
     }
 
