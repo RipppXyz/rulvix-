@@ -43,6 +43,9 @@ class EuthopiarApp : Application(), SingletonImageLoader.Factory {
         com.rulvix.core.util.TmdbBridge.initDiskCache(cacheDir)
         com.rulvix.core.util.TmdbBridge.configureStaticCatalog(com.rulvix.core.BuildConfig.STATIC_CATALOG_BASE_URL)
 
+        com.rulvix.data.notifications.ReleaseNotifications.load(this)
+        try { com.rulvix.data.notifications.ReleaseCheckWorker.schedule(this) } catch (_: Throwable) { }
+
         // Immediately warm DNS in parallel for all critical media, poster CDN, and metadata hosts
         // BEFORE any UI, catalog, or Coil image requests fire!
         DohDns.DEFAULT.prefetch(

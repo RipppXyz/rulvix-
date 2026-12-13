@@ -362,6 +362,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleDeepLink(intent: Intent?) {
+        intent?.getStringExtra(com.rulvix.data.notifications.ReleaseNotifications.EXTRA_MEDIA_ID)?.let { id ->
+            val type = intent.getStringExtra(com.rulvix.data.notifications.ReleaseNotifications.EXTRA_MEDIA_TYPE) ?: "MOVIE"
+            intent.removeExtra(com.rulvix.data.notifications.ReleaseNotifications.EXTRA_MEDIA_ID)
+            com.rulvix.data.notifications.PendingMediaLink.link.value = id to type
+        }
         val uri = intent?.data ?: return
         com.rulvix.data.tv.TvPairUriParser.parse(uri.toString())?.let { pairData ->
             intent.data = null

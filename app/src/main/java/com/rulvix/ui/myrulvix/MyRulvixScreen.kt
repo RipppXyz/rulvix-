@@ -30,8 +30,6 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -60,7 +59,7 @@ import com.rulvix.ui.components.ContinueWatchingRow
 import com.rulvix.ui.components.LocalCardScaleMode
 import com.rulvix.ui.profile.ProfileAvatarImage
 import com.rulvix.ui.profile.ProfileManagementSheet
-import com.rulvix.ui.profile.QuickProfileSwitcherDialog
+import com.rulvix.ui.theme.pressable
 
 private val CardGray = Color(0xFF232323)
 
@@ -75,6 +74,8 @@ fun MyRulvixScreen(
     onOpenDownloads: () -> Unit,
     onOpenMyList: () -> Unit,
     onOpenAppSettings: () -> Unit,
+    onOpenHelp: () -> Unit = {},
+    onOpenNotifications: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: MyRulvixViewModel = viewModel()
 ) {
@@ -91,16 +92,24 @@ fun MyRulvixScreen(
     androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.refreshTrailers() }
 
     var menuOpen by remember { mutableStateOf(false) }
-    var showSwitcher by remember { mutableStateOf(false) }
     var showManage by remember { mutableStateOf(false) }
-    var showBell by remember { mutableStateOf(false) }
+    var showSwitcher by remember { mutableStateOf(false) }
+    val unread by com.rulvix.data.notifications.ReleaseNotifications.unread.collectAsState()
 
+    val enter = remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        enter.animateTo(1f, androidx.compose.animation.core.tween(420, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black)
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
+            .graphicsLayer {
+                alpha = enter.value
+                translationY = (1f - enter.value) * 28.dp.toPx()
+            }
     ) {
         // Header: avatar + name + menu, download and bell
         Row(
@@ -108,7 +117,7 @@ fun MyRulvixScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
-                modifier = Modifier.weight(1f).clickable { menuOpen = true },
+                modifier = Modifier.weight(1f).pressable(scaleDown = 0.97f) { menuOpen = true },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ProfileAvatarImage(
@@ -130,23 +139,32 @@ fun MyRulvixScreen(
                     modifier = Modifier.weight(1f, fill = false)
                 )
                 Icon(Icons.Filled.ArrowDropDown, contentDescription = "Profiles", tint = Color.White, modifier = Modifier.size(32.dp))
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(text = { Text("Switch Profile") }, onClick = { menuOpen = false; showSwitcher = true })
-                    DropdownMenuItem(text = { Text("Manage Profiles") }, onClick = { menuOpen = false; showManage = true })
-                    DropdownMenuItem(text = { Text("App Settings") }, onClick = { menuOpen = false; onOpenAppSettings() })
-                }
             }
             Icon(
                 Icons.Filled.Download, contentDescription = "Downloads", tint = Color.White,
-                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).clickable { onOpenDownloads() }.padding(10.dp)
+                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).pressable(scaleDown = 0.88f) { onOpenDownloads() }.padding(10.dp)
             )
-            Icon(
-                Icons.Filled.Notifications, contentDescription = "Notifications", tint = Color.White,
-                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).clickable { showBell = true }.padding(10.dp)
-            )
+            Box(modifier = Modifier.size(44.dp)) {
+                Icon(
+                    Icons.Filled.Notifications, contentDescription = "Notifications", tint = Color.White,
+                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).pressable(scaleDown = 0.88f) { onOpenNotifications() }.padding(10.dp)
+                )
+                if (unread > 0) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .size(20.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(Color(0xFFE50914)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(if (unread > 9) "9+" else unread.toString(), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
             Icon(
                 Icons.Filled.Settings, contentDescription = "App Settings", tint = Color.White,
-                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).clickable { onOpenAppSettings() }.padding(10.dp)
+                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).pressable(scaleDown = 0.88f) { onOpenAppSettings() }.padding(10.dp)
             )
         }
 
@@ -158,7 +176,7 @@ fun MyRulvixScreen(
                 .clip(RoundedCornerShape(12.dp))
                 .background(Color.Black)
                 .border(1.dp, Color(0xFF3A3A3A), RoundedCornerShape(12.dp))
-                .clickable { onOpenDownloads() }
+                .pressable(scaleDown = 0.98f) { onOpenDownloads() }
                 .padding(16.dp),
             verticalAlignment = Alignment.Top
         ) {
@@ -205,7 +223,7 @@ fun MyRulvixScreen(
                             .width(width)
                             .aspectRatio(2f / 3f)
                             .clip(RoundedCornerShape(8.dp))
-                            .clickable { onOpenMedia(w.mediaId, parseType(w.mediaType)) }
+                            .pressable(scaleDown = 0.96f) { onOpenMedia(w.mediaId, parseType(w.mediaType)) }
                     )
                 }
             }
@@ -223,7 +241,7 @@ fun MyRulvixScreen(
                             .width(300.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(CardGray)
-                            .clickable { onOpenMedia(h.mediaId, parseType(h.mediaType, h.seasonNumber)) }
+                            .pressable(scaleDown = 0.96f) { onOpenMedia(h.mediaId, parseType(h.mediaType, h.seasonNumber)) }
                     ) {
                         AppAsyncImage(
                             model = h.backdropUrl ?: h.posterUrl,
@@ -260,7 +278,7 @@ fun MyRulvixScreen(
                             contentDescription = w.title,
                             titleForFallback = w.title,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f).clickable { onOpenMedia(w.id, parseType(w.type)) }
+                            modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f).pressable(scaleDown = 0.96f) { onOpenMedia(w.id, parseType(w.type)) }
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth().clickable { shareTitle(context, w.title) }.padding(vertical = 14.dp),
@@ -293,7 +311,7 @@ fun MyRulvixScreen(
                             .width(width)
                             .aspectRatio(2f / 3f)
                             .clip(RoundedCornerShape(8.dp))
-                            .clickable { onOpenMedia(w.id, parseType(w.type)) }
+                            .pressable(scaleDown = 0.96f) { onOpenMedia(w.id, parseType(w.type)) }
                     )
                 }
             }
@@ -312,7 +330,7 @@ fun MyRulvixScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(behind, key = { "behind_${it.id}" }) { w ->
-                    Column(modifier = Modifier.width(width).clip(RoundedCornerShape(8.dp)).background(Color(0xFFB20710)).clickable { onOpenMedia(w.id, parseType(w.type)) }) {
+                    Column(modifier = Modifier.width(width).clip(RoundedCornerShape(8.dp)).background(Color(0xFFB20710)).pressable(scaleDown = 0.96f) { onOpenMedia(w.id, parseType(w.type)) }) {
                         AppAsyncImage(
                             model = w.posterUrl,
                             contentDescription = w.title,
@@ -338,22 +356,26 @@ fun MyRulvixScreen(
         Spacer(Modifier.height(140.dp).navigationBarsPadding())
     }
 
+    if (menuOpen) {
+        val allProfiles by profileManager.profiles.collectAsState()
+        ProfileSheet(
+            activeProfile = activeProfile,
+            profiles = allProfiles,
+            onDismiss = { menuOpen = false },
+            onManageProfiles = { menuOpen = false; showManage = true },
+            onSwitchLocked = { menuOpen = false; showSwitcher = true },
+            onOpenAppSettings = { menuOpen = false; onOpenAppSettings() },
+            onOpenHelp = { menuOpen = false; onOpenHelp() }
+        )
+    }
     if (showSwitcher) {
-        QuickProfileSwitcherDialog(
+        com.rulvix.ui.profile.QuickProfileSwitcherDialog(
             onDismissRequest = { showSwitcher = false },
             onManageProfilesClick = { showSwitcher = false; showManage = true }
         )
     }
     if (showManage) {
         ProfileManagementSheet(onDismiss = { showManage = false })
-    }
-    if (showBell) {
-        AlertDialog(
-            onDismissRequest = { showBell = false },
-            title = { Text("Notifications") },
-            text = { Text("You're all caught up.") },
-            confirmButton = { TextButton(onClick = { showBell = false }) { Text("OK") } }
-        )
     }
 }
 

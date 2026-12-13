@@ -1051,7 +1051,7 @@ fun HomeScreen(
         com.rulvix.ui.components.RegisterInWindowGlassOverlay(
             host = homeOverlayHost,
             key = "home_donation_reminder_dialog",
-            visible = showDonationDialog && !showUpdateDialog
+            visible = false
         ) { hostHaze ->
             DonationReminderDialog(
                 hazeState = hostHaze ?: homeHazeState,
@@ -1077,7 +1077,7 @@ fun HomeScreen(
         }
 
         // Home Donation Reminder Popup
-        if (showDonationDialog && !showUpdateDialog) {
+        if (false) {
             DonationReminderDialog(
                 hazeState = homeHazeState,
                 onDismiss = { showDonationDialog = false }

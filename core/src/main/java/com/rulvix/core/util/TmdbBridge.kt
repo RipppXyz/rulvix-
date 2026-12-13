@@ -3652,6 +3652,23 @@ object TmdbBridge {
             out
         }
 
+    /** Popular films released in the last few days (drives the "New film release" notifications). */
+    suspend fun fetchNewReleases(client: OkHttpClient = DohDns.metadataClient): List<MediaItem> {
+        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val cal = java.util.Calendar.getInstance()
+        val to = fmt.format(cal.time)
+        cal.add(java.util.Calendar.DAY_OF_YEAR, -4)
+        val from = fmt.format(cal.time)
+        val url = appendApiKey(
+            "$BASE_URL/discover/movie?primary_release_date.gte=$from&primary_release_date.lte=$to&sort_by=popularity.desc&include_adult=false&vote_count.gte=0",
+            DEFAULT_API_KEY
+        )
+        return fetchCatalogRow(client, "New releases", url, "tmdb", forceItemType = MediaType.MOVIE)
+            ?.items.orEmpty()
+            .filter { !it.posterUrl.isNullOrBlank() }
+            .take(6)
+    }
+
     /** Best-rated movies and series released over roughly the last month (TMDB discover, vote_average desc). */
     suspend fun discoverTopRatedRecent(client: OkHttpClient = DohDns.metadataClient): List<MediaItem> =
         coroutineScope {

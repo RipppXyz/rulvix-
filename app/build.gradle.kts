@@ -106,6 +106,7 @@ dependencies {
 
     // AndroidX & Lifecycle
     implementation(libs.androidx.core.ktx)
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)

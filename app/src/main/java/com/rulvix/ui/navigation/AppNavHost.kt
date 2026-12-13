@@ -313,6 +313,20 @@ fun AppNavHost(
     val reduceMotion = LocalReduceMotion.current
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val visibleEntries by navController.visibleEntries.collectAsState()
+    // A film tapped in a system notification opens its details once the nav graph is ready.
+    val pendingMediaLink by com.rulvix.data.notifications.PendingMediaLink.link.collectAsState()
+    LaunchedEffect(pendingMediaLink, navBackStackEntry) {
+        val link = pendingMediaLink
+        if (link != null && navBackStackEntry != null) {
+            try {
+                navController.navigateSafely(
+                    buildDetailsRoute(mediaId = link.first, provider = registry.activePlugin.value.name, type = link.second)
+                )
+            } catch (_: Exception) {
+            }
+            com.rulvix.data.notifications.PendingMediaLink.link.value = null
+        }
+    }
     val currentRoute = navBackStackEntry?.destination?.route ?: NavTab.HOME.route
     val isFullscreenRoute: (String?) -> Boolean = { route ->
         route != null && (route.startsWith("details") || route.startsWith("player") || route.startsWith("plugin_manager") || route.startsWith("settings/"))
@@ -1373,7 +1387,9 @@ fun AppNavHost(
                     },
                     onOpenDownloads = { navController.navigateSafely("library?filter=downloads") },
                     onOpenMyList = { navController.navigateSafely("library") },
-                    onOpenAppSettings = { navController.navigateSafely("settings/app") }
+                    onOpenAppSettings = { navController.navigateSafely("settings/app") },
+                    onOpenHelp = { navController.navigateSafely("settings/app") },
+                    onOpenNotifications = { navController.navigateSafely("notifications") }
                 )
             }
 
@@ -1431,7 +1447,30 @@ fun AppNavHost(
                     },
                     onOpenDownloads = { navController.navigateSafely("library?filter=downloads") },
                     onOpenMyList = { navController.navigateSafely("library") },
-                    onOpenAppSettings = { navController.navigateSafely("settings/app") }
+                    onOpenAppSettings = { navController.navigateSafely("settings/app") },
+                    onOpenHelp = { navController.navigateSafely("settings/app") },
+                    onOpenNotifications = { navController.navigateSafely("notifications") }
+                )
+            }
+
+            composable(
+                route = "notifications",
+                enterTransition = { fadeIn(animationSpec = tween(220)) },
+                exitTransition = { fadeOut(animationSpec = tween(160)) },
+                popEnterTransition = { fadeIn(animationSpec = tween(220)) },
+                popExitTransition = { fadeOut(animationSpec = tween(160)) }
+            ) {
+                com.rulvix.ui.myrulvix.NotificationsScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenMedia = { mediaId, type ->
+                        navController.navigateSafely(
+                            buildDetailsRoute(
+                                mediaId = mediaId,
+                                provider = registry.activePlugin.value.name,
+                                type = type.name
+                            )
+                        )
+                    }
                 )
             }
 

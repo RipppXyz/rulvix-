@@ -153,6 +153,7 @@ fun normalizeNavTabRoute(route: String?): String {
     return when {
         base == "settings" || base.startsWith("settings/") || base == "profile" || base.startsWith("profile/") -> NavTab.PROFILE.route
         base == "downloads" || base.startsWith("downloads/") || base == "library" || base.startsWith("library/") -> NavTab.PROFILE.route
+        base == "notifications" -> NavTab.PROFILE.route
         base == "music" || base.startsWith("music/") -> NavTab.MUSIC.route
         base == "search" || base.startsWith("search/") -> NavTab.SEARCH.route
         base == "home" || base.startsWith("home/") -> NavTab.HOME.route

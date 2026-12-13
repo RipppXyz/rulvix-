@@ -197,35 +197,6 @@ fun AboutSettingsPage(
         // Section 1: Community & Source
         OpenSettingsSectionHeader(title = "Community & Source")
 
-        OpenSettingsRow(
-            title = "Support Rulvix-",
-            subtitle = "Buy me a coffee and help keep the application free",
-            onClick = { showSupportSheet = true },
-            trailingContent = {
-                Icon(
-                    imageVector = Icons.Outlined.ChevronRight,
-                    contentDescription = null,
-                    tint = SettingsTokens.TextWhite42,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-        )
-
-        if (onNavigateToSupporters != null) {
-            OpenSettingsRow(
-                title = "BMAC Supporters Wall",
-                subtitle = "Members and donators supporting Rulvix-",
-                onClick = onNavigateToSupporters,
-                trailingContent = {
-                    Icon(
-                        imageVector = Icons.Outlined.ChevronRight,
-                        contentDescription = null,
-                        tint = SettingsTokens.TextWhite42,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            )
-        }
 
         OpenSettingsRow(
             title = "Application Updates",
