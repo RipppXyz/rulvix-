@@ -1,5 +1,8 @@
 package com.rulvix.ui.navigation
 
+import androidx.compose.material.icons.outlined.LibraryMusic
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.Icons
 import androidx.compose.ui.layout.positionInRoot
 import android.os.Build
 import androidx.compose.animation.animateColorAsState
@@ -132,7 +135,7 @@ enum class NavTab(
     val iconSet: NavIconSet
 ) {
     HOME("home", "Home", EuthopiarIcons.Home),
-    LIBRARY("library", "Library", EuthopiarIcons.Library),
+    MUSIC("music", "Music", NavIconSet(androidx.compose.material.icons.Icons.Outlined.LibraryMusic, androidx.compose.material.icons.Icons.Filled.LibraryMusic)),
     SEARCH("search", "Search", EuthopiarIcons.Search),
     PROFILE("profile", "My Rulvix-", EuthopiarIcons.Profile);
 
@@ -149,7 +152,8 @@ fun normalizeNavTabRoute(route: String?): String {
     val base = route.substringBefore('?').trim().trim('/')
     return when {
         base == "settings" || base.startsWith("settings/") || base == "profile" || base.startsWith("profile/") -> NavTab.PROFILE.route
-        base == "downloads" || base.startsWith("downloads/") || base == "library" || base.startsWith("library/") -> NavTab.LIBRARY.route
+        base == "downloads" || base.startsWith("downloads/") || base == "library" || base.startsWith("library/") -> NavTab.PROFILE.route
+        base == "music" || base.startsWith("music/") -> NavTab.MUSIC.route
         base == "search" || base.startsWith("search/") -> NavTab.SEARCH.route
         base == "home" || base.startsWith("home/") -> NavTab.HOME.route
         else -> base

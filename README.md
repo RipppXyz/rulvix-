@@ -101,6 +101,27 @@ The app talks to: TMDB, Cinemeta, AniList, Jikan, OpenSubtitles, SubDL, AniSkip,
 and the plugin repository you configure. A closed-source torrent engine (`core/libs/*.aar`) is bundled; it opens peer-to-peer
 connections, so your IP address is visible to peers when you use torrent-based sources.
 
+## Credits
+
+Rulvix- stands on the work of many people and projects. Thank you to all of them.
+
+| Project | Author | Used for |
+|---------|--------|----------|
+| Euthopiar | Euthopiar authors | The original app Rulvix- is built from |
+| [Plugins repository](https://github.com/TheARCreactorGUY/Plugins) | TheARCreactorGUY | Plugin source the app syncs from |
+| [SimpMusic](https://github.com/maxrave-dev/SimpMusic) | maxrave-dev | The music engine and music UI (GPL-3.0) |
+| [InnerTune](https://github.com/z-huang/InnerTune) | Zion Huang | YouTube Music client work used by SimpMusic |
+| [SmartTube](https://github.com/yuliskov/SmartTube) | Yuriy L | YouTube client work used by SimpMusic |
+| [Metrolist](https://github.com/MetrolistGroup) | MetrolistGroup | Listen-together protocol used by SimpMusic |
+| Nuvio engine | Nuvio contributors | Closed-source torrent engine bundled as an AAR |
+| [TMDB](https://www.themoviedb.org) | TMDB | Movie and series metadata (this product uses the TMDB API but is not endorsed or certified by TMDB) |
+| Cinemeta, AniList, Jikan, OpenSubtitles, SubDL, AniSkip, ani.zip | their respective teams | Metadata, subtitles and skip times |
+| Jetpack Compose, Media3, Room, Coil, Haze, OkHttp | Google, JetBrains and open-source contributors | App framework and libraries |
+
+Rulvix- is an independent, non-commercial personal project and is not affiliated with Netflix, Spotify, YouTube or any of the services above.
+
 ## License
 
-No license file is included yet. Until one is added, all rights are reserved by the repository owner.
+Rulvix- includes code from SimpMusic, which is licensed under the **GNU General Public License v3.0**. As a result, Rulvix- is
+distributed under the same license (see [LICENSE](LICENSE)). You may use, study, modify and share it, as long as derivative
+works stay open source under GPL-3.0 and keep the credits above.

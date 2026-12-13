@@ -118,13 +118,14 @@ class HomeViewModel(
     val universalTopTen: StateFlow<List<MediaItem>> =
         combine(_selectedTab, preferencesRepository.contentRegionPresets) { tab, presets ->
             tab to presets
-        }.flatMapLatest { (tab, presets) ->
+        }.flatMapLatest { (tab, _) ->
             val mediaType = when (tab) {
                 HomeFilterTab.ANIME -> com.rulvix.core.model.MediaType.ANIME
                 HomeFilterTab.TV_SHOWS -> com.rulvix.core.model.MediaType.TV_SERIES
                 else -> com.rulvix.core.model.MediaType.MOVIE
             }
-            topTenRepository.observeTopTen(mediaType, presets = presets)
+            // Top 10 is always the global TMDB ranking, independent of the profile's region.
+            topTenRepository.observeTopTen(mediaType, presets = listOf(com.rulvix.core.model.ContentRegionPreset.GLOBAL))
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5000),

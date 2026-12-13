@@ -1,5 +1,7 @@
 package com.rulvix.ui.settings
 
+import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -89,6 +91,7 @@ import com.rulvix.ui.theme.tabularNumbers
 @Composable
 fun SettingsRootScreen(
     onNavigateToPage: (String) -> Unit,
+    onOpenLibrary: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -268,6 +271,25 @@ fun SettingsRootScreen(
                 }
             } else {
                 // Normal Hub Categories Mode
+
+                // My list / library / downloads live under the profile, like the reference app.
+                item(key = "my_library_group") {
+                    Column(modifier = Modifier.fillMaxWidth().padding(bottom = Dimens.spacing24)) {
+                        SettingsHairlineRow(
+                            title = "My List & Library",
+                            subtitle = "Watchlist, history, playlists",
+                            icon = androidx.compose.material.icons.Icons.Filled.VideoLibrary,
+                            onClick = { onOpenLibrary("library") }
+                        )
+                        SettingsRowHairline()
+                        SettingsHairlineRow(
+                            title = "Downloads",
+                            subtitle = "Watch offline",
+                            icon = androidx.compose.material.icons.Icons.Filled.Download,
+                            onClick = { onOpenLibrary("library?filter=downloads") }
+                        )
+                    }
+                }
 
                 // 3. Account Row
                 item(key = "account_row") {

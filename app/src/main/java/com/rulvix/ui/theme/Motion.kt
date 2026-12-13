@@ -242,7 +242,7 @@ fun navbarTabIdForRoute(route: String?): NavbarTabId? {
     return when (base) {
         "home" -> NavbarTabId.HOME
         "search" -> NavbarTabId.SEARCH
-        "library" -> NavbarTabId.LIBRARY
+        "library", "music" -> NavbarTabId.LIBRARY
         "profile", "settings" -> NavbarTabId.PROFILE
         else -> null
     }

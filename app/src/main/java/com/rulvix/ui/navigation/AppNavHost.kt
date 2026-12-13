@@ -1075,7 +1075,21 @@ fun AppNavHost(
             }
 
             composable(
-                route = NavTab.LIBRARY.route,
+                route = NavTab.MUSIC.route,
+                enterTransition = { fadeIn(animationSpec = tween(200)) },
+                exitTransition = { fadeOut(animationSpec = tween(200)) },
+                popEnterTransition = { fadeIn(animationSpec = tween(200)) },
+                popExitTransition = { fadeOut(animationSpec = tween(200)) }
+            ) {
+                com.rulvix.ui.music.MusicHomeScreen(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .hazeSource(state = navbarHazeState)
+                )
+            }
+
+            composable(
+                route = "library",
                 enterTransition = {
                     EuthopiarNavTransitions.tabEnter(
                         fromRoute = initialState.destination.route,
@@ -1180,7 +1194,7 @@ fun AppNavHost(
             }
 
             composable(
-                route = "${NavTab.LIBRARY.route}?filter={filter}",
+                route = "library?filter={filter}",
                 arguments = listOf(
                     navArgument("filter") { type = NavType.StringType; nullable = true; defaultValue = null }
                 ),
@@ -1298,7 +1312,7 @@ fun AppNavHost(
 
             composable("downloads") {
                 LaunchedEffect(Unit) {
-                    navController.navigate("${NavTab.LIBRARY.route}?filter=downloads") {
+                    navController.navigate("library?filter=downloads") {
                         popUpTo("downloads") { inclusive = true }
                         launchSingleTop = true
                     }
@@ -1348,7 +1362,8 @@ fun AppNavHost(
                     modifier = Modifier
                         .fillMaxSize()
                         .hazeSource(state = navbarHazeState),
-                    onNavigateToPage = { route -> navController.navigateSafely(route) }
+                    onNavigateToPage = { route -> navController.navigateSafely(route) },
+                    onOpenLibrary = { route -> navController.navigateSafely(route) }
                 )
             }
 
@@ -1395,7 +1410,8 @@ fun AppNavHost(
                     modifier = Modifier
                         .fillMaxSize()
                         .hazeSource(state = navbarHazeState),
-                    onNavigateToPage = { route -> navController.navigateSafely(route) }
+                    onNavigateToPage = { route -> navController.navigateSafely(route) },
+                    onOpenLibrary = { route -> navController.navigateSafely(route) }
                 )
             }
 
