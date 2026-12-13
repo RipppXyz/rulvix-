@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -109,6 +110,14 @@ class SearchViewModel(
 
     private val _submittedQuery = MutableStateFlow("")
     val submittedQuery: StateFlow<String> = _submittedQuery.asStateFlow()
+
+    /** Set when the typed query was auto-corrected: (original, corrected). */
+    private val _correction = MutableStateFlow<Pair<String, String>?>(null)
+    val correction: StateFlow<Pair<String, String>?> = _correction.asStateFlow()
+
+    private fun fuzzyPool(): List<MediaItem> =
+        (_cachedTrendingItems.value + com.rulvix.core.util.TmdbBridge.allLocalCachedItems())
+            .distinctBy { it.type to it.id }
 
     private var searchJob: Job? = null
 
@@ -227,13 +236,17 @@ class SearchViewModel(
         }
     }
 
-    fun submitImmediateSearch(query: String) {
+    private var allowCorrection = true
+
+    fun submitImmediateSearch(query: String, allowCorrection: Boolean = true) {
+        this.allowCorrection = allowCorrection
         val trimmed = query.trim()
         if (trimmed.isBlank()) {
             clearQueryAndBack()
             return
         }
         _localMatches.value = emptyList()
+        _correction.value = null
         _submittedQuery.value = trimmed
         currentQuery.value = trimmed
         isResultsActive.value = true
@@ -262,7 +275,11 @@ class SearchViewModel(
             val catalogHits = com.rulvix.core.util.TmdbBridge.searchLocalCachedCatalogs(clean, limit = 24)
             val trendingHits = _cachedTrendingItems.value.filter { matchesSearchTokens(it.title, clean) }
             val deduped = (catalogHits + trendingHits).distinctBy { it.type to it.id }
-            _localMatches.value = rankSearchResultsBestMatch(deduped, clean).take(8)
+            val exact = rankSearchResultsBestMatch(deduped, clean).take(8)
+            _localMatches.value = if (exact.size >= 4) exact else {
+                // Typo tolerance: fill remaining slots with fuzzy title matches (instant, in-memory).
+                (exact + fuzzyMatchItems(fuzzyPool(), clean, 8)).distinctBy { it.type to it.id }.take(8)
+            }
         } else {
             _localMatches.value = emptyList()
         }
@@ -287,6 +304,17 @@ class SearchViewModel(
                         _uiState.value = SearchUiState.Results(query, snapshot.items)
                     }
                     !snapshot.isRefining -> {
+                        val fixed = suggestCorrection(fuzzyPool(), query)
+                        if (fixed != null && allowCorrection && _correction.value == null) {
+                            // Retry once with the closest known title; keep the typo note for the UI.
+                            val retry = repository.searchGlobalProgressive(fixed)
+                                .firstOrNull { it.items.isNotEmpty() || !it.isRefining }
+                            if (retry != null && retry.items.isNotEmpty()) {
+                                _correction.value = query to fixed
+                                _uiState.value = SearchUiState.Results(fixed, retry.items)
+                                return@collect
+                            }
+                        }
                         _uiState.value = SearchUiState.Empty(query)
                     }
                 }
@@ -313,6 +341,7 @@ class SearchViewModel(
     }
 
     fun clearQueryAndBack() {
+        _correction.value = null
         searchJob?.cancel()
         isRefining.value = false
         _localMatches.value = emptyList()

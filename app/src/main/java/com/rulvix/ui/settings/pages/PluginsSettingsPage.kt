@@ -613,17 +613,6 @@ fun PluginsSettingsPage(
                                 }
                             }
 
-                            // Stream Source Policy: Allow / Disable P2P Torrent Streams
-                            item {
-                                P2pStreamPreferenceCard(
-                                    p2pEnabled = p2pStreamsEnabled,
-                                    hasActiveDebrid = hasActiveDebrid,
-                                    onToggle = { enabled ->
-                                        try { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) } catch (_: Exception) {}
-                                        viewModel.setP2pStreamsEnabled(enabled)
-                                    }
-                                )
-                            }
 
                             // Section: INSTALLED · X with Update all action
                             item {
@@ -934,17 +923,6 @@ fun PluginsSettingsPage(
                                 }
                             }
 
-                            // Stream Source Policy: Allow / Disable P2P Torrent Streams
-                            item {
-                                P2pStreamPreferenceCard(
-                                    p2pEnabled = p2pStreamsEnabled,
-                                    hasActiveDebrid = hasActiveDebrid,
-                                    onToggle = { enabled ->
-                                        try { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) } catch (_: Exception) {}
-                                        viewModel.setP2pStreamsEnabled(enabled)
-                                    }
-                                )
-                            }
 
                             // Section: INSTALLED · X with Update all action
                             item {

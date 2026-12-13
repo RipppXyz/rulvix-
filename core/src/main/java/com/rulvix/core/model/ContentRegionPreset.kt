@@ -43,6 +43,28 @@ enum class ContentRegionPreset(
     companion object {
         const val MAX_SELECTED_REGIONS: Int = 4
 
+        /** Maps an ISO 3166-1 alpha-2 country code to the closest catalog region. */
+        fun forCountry(countryCode: String?): ContentRegionPreset = when (countryCode?.trim()?.uppercase()) {
+            "IN" -> INDIA_ALL
+            "US", "CA" -> UNITED_STATES
+            "GB", "IE" -> UNITED_KINGDOM
+            "KR" -> SOUTH_KOREA
+            "JP" -> JAPAN
+            "MX", "CO", "AR", "CL", "PE", "VE", "EC", "UY" -> SPANISH_LATAM
+            "BR", "PT" -> BRAZIL
+            "ES" -> SPAIN
+            "FR", "BE" -> FRANCE
+            "DE", "AT", "CH" -> GERMANY
+            "IT" -> ITALY
+            "SE", "NO", "DK", "FI" -> NORDIC
+            "TR" -> TURKEY
+            "EG", "SA", "AE", "QA", "KW", "JO", "LB", "IQ", "MA", "DZ", "TN" -> ARABIC_MENA
+            "CN", "HK", "TW" -> CHINESE
+            "TH" -> THAILAND
+            "ID" -> INDONESIA
+            else -> GLOBAL
+        }
+
         fun fromId(id: String?): ContentRegionPreset = entries.firstOrNull { it.id == id } ?: GLOBAL
 
         fun parseList(rawCsv: String?, fallbackSingleId: String? = null): List<ContentRegionPreset> {

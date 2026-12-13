@@ -129,6 +129,7 @@ fun SearchScreen(
     val selectedYear by viewModel.selectedYearFilter.collectAsState()
     val selectedSort by viewModel.selectedSort.collectAsState()
     val cachedTrending by viewModel.cachedTrendingItems.collectAsState()
+    val typoFix by viewModel.correction.collectAsState()
     val localMatches by viewModel.localMatches.collectAsState()
     val submittedQuery by viewModel.submittedQuery.collectAsState()
     val isRefining by viewModel.isRefining.collectAsState()
@@ -1182,17 +1183,11 @@ fun SearchScreen(
                                                 horizontalAlignment = Alignment.CenterHorizontally
                                             ) {
                                                 Text(
-                                                    text = "No results for \"$activeQuery\"",
-                                                    style = AppTypography.titleMedium.copy(fontWeight = FontWeight.Medium, color = TextPrimary),
+                                                    text = "Couldn't find \"$activeQuery\". Check the spelling or try fewer filters.",
+                                                    style = AppTypography.bodyMedium.copy(fontSize = 12.sp, color = SearchTokens.TextMuted),
                                                     maxLines = 2,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-
-                                                Spacer(modifier = Modifier.height(Dimens.spacing8))
-
-                                                Text(
-                                                    text = "Check the spelling or try fewer filters.",
-                                                    style = AppTypography.bodyMedium.copy(fontSize = 13.sp, color = SearchTokens.TextMuted)
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.align(Alignment.Start)
                                                 )
 
                                                 val hasActiveFilter = selectedType != null || !selectedGenre.isNullOrBlank() || !selectedYear.isNullOrBlank()
@@ -1225,7 +1220,7 @@ fun SearchScreen(
                                                 if (cachedTrending.isNotEmpty()) {
                                                     Spacer(modifier = Modifier.height(Dimens.spacing32))
                                                     Text(
-                                                        text = "Trending today",
+                                                        text = "Popular right now",
                                                         style = SearchTokens.SectionLabel,
                                                         modifier = Modifier.align(Alignment.Start)
                                                     )
@@ -1298,6 +1293,18 @@ fun SearchScreen(
                                     }
 
                                     is SearchUiState.Results -> {
+                                        typoFix?.let { (orig, fixed) ->
+                                            item(key = "typo_note") {
+                                                Text(
+                                                    text = "Showing results for \"$fixed\" · Search instead for \"$orig\"",
+                                                    style = AppTypography.bodyMedium.copy(fontSize = 12.sp, color = SearchTokens.TextMuted),
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .clickable { viewModel.submitImmediateSearch(orig, allowCorrection = false) }
+                                                        .padding(vertical = Dimens.spacing8)
+                                                )
+                                            }
+                                        }
                                         if (filteredResults.isEmpty()) {
                                             item(key = "no_filtered_results") {
                                                 Column(

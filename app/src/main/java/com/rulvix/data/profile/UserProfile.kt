@@ -130,6 +130,7 @@ data class UserProfile(
     val avatarColorIndex: Int = 0,
     val isKids: Boolean = false,
     val equippedCosmetics: Map<String, String> = emptyMap(),
+    val countryCode: String? = null,
 ) {
     fun equippedPixelBannerKey(): String? =
         equippedCosmetics["pixel_banner"]?.takeIf { it.isNotBlank() }
@@ -251,7 +252,10 @@ class ProfileManager private constructor(context: Context) {
         } else {
             defaultProfiles()
         }
-        val normalizedList = rawList.map { prof ->
+        val withoutDemo = if (rawList.size > 1) {
+            rawList.filterNot { it.id == "cinema_user" && it.name == "Cinema" && it.avatarId == "default2" && !it.isPinLocked }
+        } else rawList
+        val normalizedList = withoutDemo.map { prof ->
             val normProfileId = if (prof.id == "primary_profile") "default_user" else prof.id
             val normAvatar = normalizeProfileAvatarId(prof.avatarId.ifBlank { prof.avatarPresetId })
             prof.copy(
@@ -268,17 +272,14 @@ class ProfileManager private constructor(context: Context) {
 
         val activeId = (prefs.getString(KEY_ACTIVE_ID, normalizedList.firstOrNull()?.id ?: "default_user") ?: "default_user").let { if (it == "primary_profile") "default_user" else it }
         _activeProfileId.value = activeId
-        _activeProfile.value = normalizedList.firstOrNull { it.id == activeId } ?: normalizedList.firstOrNull() ?: defaultProfiles().first()
+        _activeProfile.value = normalizedList.firstOrNull { it.id == activeId } ?: normalizedList.firstOrNull() ?: placeholderProfile()
     }
 
-    private fun defaultProfiles(): List<UserProfile> {
-        val defaults = listOf(
-            UserProfile(id = "default_user", name = "Primary", avatarId = DEFAULT_AVATAR_ID, avatarPresetId = DEFAULT_AVATAR_ID, type = ProfileType.ADMIN),
-            UserProfile(id = "cinema_user", name = "Cinema", avatarId = "default2", avatarPresetId = "default2", type = ProfileType.STANDARD)
-        )
-        saveProfiles(defaults)
-        return defaults
-    }
+    /** No profiles are pre-created: the first one is made on the first-run setup screen. */
+    private fun defaultProfiles(): List<UserProfile> = emptyList()
+
+    private fun placeholderProfile(): UserProfile =
+        UserProfile(id = "default_user", name = "Guest", avatarId = DEFAULT_AVATAR_ID, avatarPresetId = DEFAULT_AVATAR_ID, type = ProfileType.ADMIN)
 
     private fun saveProfiles(list: List<UserProfile>) {
         prefs.edit().putString(KEY_PROFILES, json.encodeToString(list)).apply()
@@ -547,7 +548,8 @@ class ProfileManager private constructor(context: Context) {
         isLocked: Boolean,
         pin: String?,
         pinHash: String? = null,
-        pixelBannerKey: String? = null
+        pixelBannerKey: String? = null,
+        countryCode: String? = null
     ): UserProfile {
         val existingPrimary = _profiles.value.firstOrNull { it.id == "default_user" }
         val finalPinHash = when {
@@ -575,7 +577,8 @@ class ProfileManager private constructor(context: Context) {
             avatarId = cleanAvatarId,
             avatarPresetId = cleanAvatarId,
             isKids = (type == ProfileType.KIDS),
-            equippedCosmetics = mergedCosmetics
+            equippedCosmetics = mergedCosmetics,
+            countryCode = countryCode ?: existingPrimary?.countryCode
         )
         // Preserve any cloud-restored non-default sub-profiles (excluding the default placeholder "cinema_user" if unedited)
         val additionalProfiles = _profiles.value

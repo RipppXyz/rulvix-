@@ -3,10 +3,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/RipppXyz/rulvix-/releases/latest">
-    <img src="https://img.shields.io/badge/Download%20Now-E50914?style=for-the-badge&logo=android&logoColor=white" alt="Download Now">
+  <a href="https://github.com/RipppXyz/rulvix-/releases/latest/download/Rulvix.apk">
+    <img src="https://img.shields.io/badge/%E2%AC%87%20DOWNLOAD%20NOW-E50914?style=for-the-badge&logo=android&logoColor=white" alt="Download Now" height="72">
   </a>
-  &nbsp;
+</p>
+
+<p align="center">
   <a href="https://github.com/RipppXyz/rulvix-/actions/workflows/build-apk.yml">
     <img src="https://img.shields.io/github/actions/workflow/status/RipppXyz/rulvix-/build-apk.yml?style=for-the-badge&label=build" alt="Build status">
   </a>
@@ -25,8 +27,8 @@ It is tuned for low-end phones (3 GB RAM and up): no analytics, no ads, no hapti
 
 ## Download
 
-1. Open the **[latest release](https://github.com/RipppXyz/rulvix-/releases/latest)**.
-2. Download `Rulvix-vX.Y.Z.apk` and open it on your phone.
+1. Tap **[Download Now](https://github.com/RipppXyz/rulvix-/releases/latest/download/Rulvix.apk)** (the APK downloads directly) or browse the **[latest release](https://github.com/RipppXyz/rulvix-/releases/latest)**.
+2. Open `Rulvix.apk` on your phone.
 3. If Android asks, allow *Install unknown apps* for your browser or file manager.
 
 After the first install the app updates itself (see [Updates](#updates)).

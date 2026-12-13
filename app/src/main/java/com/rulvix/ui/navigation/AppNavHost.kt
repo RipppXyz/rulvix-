@@ -324,7 +324,7 @@ fun AppNavHost(
     val context = androidx.compose.ui.platform.LocalContext.current
     val activity = remember(context) { context.findActivity() }
     val preferencesRepository = remember { com.rulvix.data.preferences.PreferencesRepository.getInstance(context) }
-    val cardScaleMode by preferencesRepository.cardScaleMode.collectAsState(initial = com.rulvix.data.preferences.CardScaleMode.FLAGSHIP)
+    val cardScaleMode by preferencesRepository.cardScaleMode.collectAsState(initial = com.rulvix.data.preferences.CardScaleMode.COMPACT)
     val navbarStyle by preferencesRepository.navbarStyle.collectAsState(initial = com.rulvix.data.preferences.NavbarStyle.FLOATING)
     val firstRunCompleted by preferencesRepository.firstRunCompleted.collectAsState(initial = null)
     val isAmoledMode by preferencesRepository.amoledMode.collectAsState(initial = true)
@@ -601,6 +601,18 @@ fun AppNavHost(
             }
         }
 
+        // Catalog region follows the active profile's country (applied once per profile/country).
+        LaunchedEffect(activeProfile.id, activeProfile.countryCode) {
+            val code = activeProfile.countryCode ?: return@LaunchedEffect
+            val sp = context.getSharedPreferences("rulvix_region", android.content.Context.MODE_PRIVATE)
+            val key = "${activeProfile.id}:$code"
+            if (sp.getString("applied", null) == key) return@LaunchedEffect
+            val preset = listOf(com.rulvix.core.model.ContentRegionPreset.forCountry(code))
+            preferencesRepository.setContentRegionPresets(preset)
+            com.rulvix.core.util.TmdbBridge.activeRegionPresets = preset
+            sp.edit().putString("applied", key).apply()
+        }
+
         LaunchedEffect(firstRunCompleted, lastSavedVersion, walkthroughCompletedVersion, activeProfile.isKids) {
             if (firstRunCompleted != true) return@LaunchedEffect
             if (activeProfile.isKids) return@LaunchedEffect
@@ -612,12 +624,8 @@ fun AppNavHost(
             val coordinator = WalkthroughCoordinator.instance
             if (!coordinator.isActive) {
                 val isFreshInstall = lastVer.isBlank()
-                if (isFreshInstall) {
-                    coordinator.start(isFreshInstall = true)
-                } else {
-                    // Existing installation updated to a newer version: do not show the walkthrough
-                    preferencesRepository.setWalkthroughCompletedVersion(currentAppVersion)
-                }
+                // Guided walkthrough is disabled: mark it completed immediately.
+                preferencesRepository.setWalkthroughCompletedVersion(currentAppVersion)
             }
         }
 

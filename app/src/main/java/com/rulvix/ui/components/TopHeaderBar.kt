@@ -383,22 +383,9 @@ fun TopHeaderBar(
             ) {
             androidx.compose.foundation.Image(
                 painter = androidx.compose.ui.res.painterResource(id = com.rulvix.R.drawable.reu_logo),
-                contentDescription = null,
-                modifier = Modifier.padding(end = 6.dp).size(34.dp)
-            )
-            Text(
-                text = "REU",
-                style = AppTypography.titleMedium.copy(
-                    fontFamily = AppFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 20.sp,
-                    letterSpacing = 0.1.em
-                ),
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                contentDescription = "Rulvix-",
                 modifier = Modifier
-                    .weight(1f, fill = false)
+                    .height(46.dp)
                     .onGloballyPositioned { coords ->
                         val pos = coords.positionInRoot()
                         AppLaunchCoordinator.reportWordmarkTarget(pos)

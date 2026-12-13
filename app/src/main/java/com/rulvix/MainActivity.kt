@@ -173,11 +173,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             EuthopiarTheme {
                 var showSplash by rememberSaveable { mutableStateOf(!isWarmStart) }
-                // Cold start with more than one profile: show the "Choose your profile" screen first.
+                // Cold start with at least one profile: show the "Choose your profile" screen first.
                 var showProfilePicker by rememberSaveable {
                     mutableStateOf(
                         !isWarmStart &&
-                            com.rulvix.data.profile.ProfileManager.getInstance(applicationContext).profiles.value.size > 1
+                            com.rulvix.data.profile.ProfileManager.getInstance(applicationContext).profiles.value.isNotEmpty()
                     )
                 }
 

@@ -194,6 +194,21 @@ fun QuickProfileSwitcherDialog(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(Dimens.minTouchTarget)
+                                .clip(CircleShape)
+                                .clickable { animateDismiss { onDismissRequest() } },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = Color.White,
+                                modifier = Modifier.size(Dimens.iconM)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(Dimens.spacing8))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Who's watching?",

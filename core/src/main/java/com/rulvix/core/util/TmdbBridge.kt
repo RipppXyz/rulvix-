@@ -884,6 +884,25 @@ object TmdbBridge {
         diskHit
     }
 
+    /** Every catalog item currently cached in memory (used for typo-tolerant local search). */
+    fun allLocalCachedItems(): List<MediaItem> {
+        val deduped = LinkedHashMap<String, MediaItem>()
+        fun collect(items: Iterable<MediaItem>) {
+            for (item in items) deduped.putIfAbsent("${item.type.name}:${item.id}", item)
+        }
+        collect(catalogItemCache.values)
+        cachedHomeCatalog.values.forEach { (_, rows) -> rows.forEach { collect(it.items) } }
+        cachedProgressiveStaticRows?.second?.forEach { collect(it.items) }
+        cachedAnimeCatalog?.second?.forEach { collect(it.items) }
+        cachedStaticTopTen?.second?.let { bundle ->
+            bundle.movieByPreset.values.forEach { collect(it) }
+            bundle.tvByPreset.values.forEach { collect(it) }
+            collect(bundle.anime)
+            collect(bundle.trendingAllDay)
+        }
+        return deduped.values.toList()
+    }
+
     fun searchLocalCachedCatalogs(query: String, limit: Int = 12): List<MediaItem> {
         if (limit <= 0) return emptyList()
         val rawQuery = query.trim().lowercase(Locale.US)

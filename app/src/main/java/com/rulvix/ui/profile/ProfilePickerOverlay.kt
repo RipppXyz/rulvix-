@@ -23,7 +23,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.foundation.border
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +45,21 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.geometry.Offset
+import coil3.compose.AsyncImage
+import kotlinx.coroutines.launch
 import com.rulvix.R
 import com.rulvix.data.profile.ProfileRepository
 import com.rulvix.data.profile.UserProfile
@@ -61,12 +77,42 @@ fun ProfilePickerOverlay(
 ) {
     AnimatedVisibility(
         visible = visible,
-        exit = fadeOut(animationSpec = tween(350)),
+        exit = fadeOut(animationSpec = tween(250)),
         modifier = modifier
     ) {
         val profiles by ProfileRepository.profiles.collectAsState()
         var pendingUnlock by remember { mutableStateOf<UserProfile?>(null) }
         var showEdit by remember { mutableStateOf(false) }
+
+        val scope = rememberCoroutineScope()
+        val density = LocalDensity.current
+        val cfg = LocalConfiguration.current
+        val pick = remember { Animatable(0f) }
+        var pickedId by remember { mutableStateOf<String?>(null) }
+        var pickedCenter by remember { mutableStateOf(Offset.Zero) }
+        var posters by remember { mutableStateOf<List<String>>(emptyList()) }
+
+        LaunchedEffect(Unit) {
+            posters = try {
+                com.rulvix.core.util.TmdbBridge.fetchTrendingAll()
+                    .mapNotNull { it.posterUrl }
+                    .distinct()
+                    .take(12)
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+
+        fun commitPick(profile: UserProfile) {
+            if (pickedId != null) return
+            ProfileRepository.unlockProfile(profile.id)
+            ProfileRepository.selectProfile(profile.id)
+            pickedId = profile.id
+            scope.launch {
+                pick.animateTo(1f, tween(650, easing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)))
+                onPicked()
+            }
+        }
 
         Box(
             modifier = Modifier
@@ -77,13 +123,46 @@ fun ProfilePickerOverlay(
                     indication = null
                 ) { }
         ) {
+            // Trending poster wall (top), dimmed into black like the reference app.
+            if (posters.isNotEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(330.dp)
+                        .graphicsLayer { alpha = 0.55f * (1f - pick.value) }
+                ) {
+                    val rows = posters.chunked(4).take(2)
+                    rows.forEachIndexed { rowIdx, row ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                                .padding(start = if (rowIdx % 2 == 1) 40.dp else 0.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            row.forEach { url ->
+                                AsyncImage(
+                                    model = url,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .padding(bottom = 6.dp)
+                                        .clip(RoundedCornerShape(6.dp))
+                                )
+                            }
+                        }
+                    }
+                }
+            }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(320.dp)
+                    .height(340.dp)
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color(0xFF5A0A10), Color(0xFF1A0507), Color.Black)
+                            listOf(Color(0x66000000), Color(0xCC000000), Color.Black)
                         )
                     )
             )
@@ -92,23 +171,24 @@ fun ProfilePickerOverlay(
                     .fillMaxSize()
                     .statusBarsPadding()
                     .navigationBarsPadding()
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = 24.dp)
+                    .graphicsLayer { alpha = 1f - (pick.value * 1.6f).coerceAtMost(1f) * if (pickedId == null) 0f else 1f },
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Spacer(Modifier.height(40.dp))
+                Spacer(Modifier.height(28.dp))
                 Image(
                     painter = painterResource(id = R.drawable.reu_logo),
                     contentDescription = null,
-                    modifier = Modifier.size(92.dp)
+                    modifier = Modifier.height(56.dp)
                 )
-                Spacer(Modifier.height(120.dp))
+                Spacer(Modifier.height(140.dp))
                 Text(
-                    text = "Choose your profile",
-                    color = Color.White.copy(alpha = 0.85f),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium
+                    text = "Who's watching?",
+                    color = Color.White.copy(alpha = 0.92f),
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(22.dp))
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(3),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -116,17 +196,22 @@ fun ProfilePickerOverlay(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     items(profiles, key = { it.id }) { profile ->
+                        val isPicked = pickedId == profile.id
                         ProfileTile(
                             name = profile.name,
                             onClick = {
                                 if (profile.isPinLocked && !ProfileRepository.isProfileUnlocked(profile.id)) {
                                     pendingUnlock = profile
                                 } else {
-                                    ProfileRepository.unlockProfile(profile.id)
-                                    ProfileRepository.selectProfile(profile.id)
-                                    onPicked()
+                                    commitPick(profile)
                                 }
-                            }
+                            },
+                            modifier = Modifier
+                                .onGloballyPositioned {
+                                    if (isPicked || pickedId == null) {
+                                        pickedCenter = it.positionInRoot() + Offset(it.size.width / 2f, it.size.height / 2f)
+                                    }
+                                }
                         ) {
                             ProfileAvatarImage(
                                 avatarId = profile.avatarId,
@@ -138,24 +223,65 @@ fun ProfilePickerOverlay(
                             )
                         }
                     }
-                    item(key = "edit_tile") {
-                        ProfileTile(name = "Edit", onClick = { showEdit = true }) {
+                    item(key = "add_tile") {
+                        ProfileTile(name = "Add profile", onClick = { showEdit = true }) {
                             Box(
                                 modifier = Modifier
                                     .size(88.dp)
                                     .clip(RoundedCornerShape(16.dp))
-                                    .background(Color(0xFF3A3A3A)),
+                                    .background(Color(0xFF2A2A2A)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.Edit,
+                                    imageVector = Icons.Outlined.Add,
                                     contentDescription = null,
                                     tint = Color.White,
-                                    modifier = Modifier.size(30.dp)
+                                    modifier = Modifier.size(34.dp)
                                 )
                             }
                         }
                     }
+                }
+                Spacer(Modifier.height(28.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .border(1.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+                        .clickable { showEdit = true }
+                        .padding(horizontal = 22.dp, vertical = 10.dp)
+                ) {
+                    Text("Manage Profiles", color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                }
+            }
+
+            // Selected avatar glides from its tile to the bottom-right profile tab and shrinks into it.
+            val chosen = profiles.firstOrNull { it.id == pickedId }
+            if (chosen != null) {
+                val targetX = with(density) { cfg.screenWidthDp.dp.toPx() } - with(density) { 44.dp.toPx() }
+                val targetY = with(density) { cfg.screenHeightDp.dp.toPx() } - with(density) { 64.dp.toPx() }
+                val sizePx = with(density) { 88.dp.toPx() }
+                Box(
+                    modifier = Modifier
+                        .size(88.dp)
+                        .graphicsLayer {
+                            val t = pick.value
+                            val e = t * t * (3f - 2f * t)
+                            translationX = pickedCenter.x - sizePx / 2f + (targetX - pickedCenter.x) * e
+                            translationY = pickedCenter.y - sizePx / 2f + (targetY - pickedCenter.y) * e
+                            val sc = 1f + 0.35f * kotlin.math.sin(t * Math.PI.toFloat()) - 0.7f * e
+                            scaleX = sc
+                            scaleY = sc
+                            alpha = 1f - ((t - 0.8f) / 0.2f).coerceIn(0f, 1f)
+                        }
+                ) {
+                    ProfileAvatarImage(
+                        avatarId = chosen.avatarId,
+                        size = 88.dp,
+                        modifier = Modifier.size(88.dp),
+                        borderColor = null,
+                        contentDescription = chosen.name,
+                        animate = false
+                    )
                 }
             }
         }
@@ -165,10 +291,8 @@ fun ProfilePickerOverlay(
                 profile = target,
                 onDismissRequest = { pendingUnlock = null },
                 onUnlocked = {
-                    ProfileRepository.unlockProfile(target.id)
-                    ProfileRepository.selectProfile(target.id)
                     pendingUnlock = null
-                    onPicked()
+                    commitPick(target)
                 }
             )
         }
@@ -182,11 +306,12 @@ fun ProfilePickerOverlay(
 private fun ProfileTile(
     name: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     avatar: @Composable () -> Unit
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)

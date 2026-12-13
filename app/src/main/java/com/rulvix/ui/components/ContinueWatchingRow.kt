@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -314,51 +315,22 @@ fun ContinueWatchingCard(
                     .border(Dimens.HairlineWidth, EuthopiarColors.HairlineDividerSubtle, ShapeM)
             )
 
-            // Top Season/Episode Tag
+            // Centered play button (Netflix style)
             Box(
                 modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(Dimens.spacing8)
-                    .then(
-                        if (recedeFrame.isActive) {
-                            Modifier.graphicsLayer { alpha = recedeFrame.badgeAlpha }
-                        } else {
-                            Modifier
-                        }
-                    )
+                    .align(Alignment.Center)
+                    .size(40.dp)
                     .clip(CircleShape)
-                    .background(EuthopiarGlassTokens.fallbackFill(isAmoled))
-                    .border(
-                        Dimens.HairlineWidth,
-                        EuthopiarColors.HairlineBorder,
-                        CircleShape
-                    )
-                    .padding(horizontal = Dimens.spacing8, vertical = Dimens.spacing4)
+                    .background(Color.Black.copy(alpha = 0.55f))
+                    .border(1.5.dp, Color.White.copy(alpha = 0.9f), CircleShape),
+                contentAlignment = Alignment.Center
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.spacing4)
-                ) {
-                    Icon(
-                        imageVector = tagIcon,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(Dimens.iconXS)
-                    )
-                    Text(
-                        text = tagText,
-                        style = TextStyle(
-                            fontFamily = AppFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 11.sp,
-                            fontFeatureSettings = "tnum",
-                            color = Color.White
-                        ),
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Filled.PlayArrow,
+                    contentDescription = "Play",
+                    tint = Color.White,
+                    modifier = Modifier.size(24.dp)
+                )
             }
 
             // Bottom Accent Red Progress Bar
@@ -409,5 +381,51 @@ fun ContinueWatchingCard(
                 Modifier
             }
         )
+
+        // Netflix-style footer: remaining time on the left, info (i) and more (⋮) on the right.
+        val remainingMin = if (item.durationMs > 0) ((item.durationMs - item.currentPositionMs) / 60000L).coerceAtLeast(0L) else 0L
+        val remainingText = when {
+            item.durationMs <= 0 -> tagText
+            remainingMin >= 60 -> "$tagText · ${remainingMin / 60}h ${remainingMin % 60}m left"
+            else -> "$tagText · ${remainingMin}m left"
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = remainingText,
+                style = TextStyle(
+                    fontFamily = AppFontFamily,
+                    fontSize = 11.sp,
+                    color = Color.White.copy(alpha = 0.6f)
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Box(
+                modifier = Modifier.size(32.dp).clip(CircleShape).clickable(onClick = onClick),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = LucideIcons.Info,
+                    contentDescription = "Details",
+                    tint = Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Box(
+                modifier = Modifier.size(32.dp).clip(CircleShape).clickable { onLongClick?.invoke() },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Filled.MoreVert,
+                    contentDescription = "More",
+                    tint = Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
     }
 }

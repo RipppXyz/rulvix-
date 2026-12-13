@@ -203,6 +203,7 @@ fun OnboardingScreen(
 
     // Page 2: Profile Creation State
     var profileName by remember { mutableStateOf("") }
+    var profileCountry by remember { mutableStateOf<String?>(null) }
     var profileAvatarId by remember { mutableStateOf(com.rulvix.data.profile.DEFAULT_AVATAR_ID) }
     var profileBannerKey by remember { mutableStateOf<String?>(null) }
     var profileRole by remember { mutableStateOf(ProfileType.STANDARD) }
@@ -262,7 +263,8 @@ fun OnboardingScreen(
                 isLocked = !profilePinHash.isNullOrBlank() || !profilePlainPin.isNullOrBlank(),
                 pin = profilePlainPin,
                 pinHash = profilePinHash,
-                pixelBannerKey = profileBannerKey
+                pixelBannerKey = profileBannerKey,
+                countryCode = profileCountry
             )
 
             preferencesRepository.setNavbarStyle(NavbarStyle.FLOATING)
@@ -399,6 +401,11 @@ fun OnboardingScreen(
                     1 -> OnboardingPage2Profile(
                         profileName = profileName,
                         onProfileNameChange = { profileName = it },
+                        countryCode = profileCountry,
+                        onCountryChange = {
+                            profileCountry = it
+                            selectedRegionPresets = listOf(ContentRegionPreset.forCountry(it))
+                        },
                         avatarId = profileAvatarId,
                         onAvatarIdChange = { profileAvatarId = it },
                         pixelBannerKey = profileBannerKey,
@@ -464,6 +471,8 @@ fun OnboardingScreen(
 private fun OnboardingPage2Profile(
     profileName: String,
     onProfileNameChange: (String) -> Unit,
+    countryCode: String?,
+    onCountryChange: (String) -> Unit,
     avatarId: String,
     onAvatarIdChange: (String) -> Unit,
     pixelBannerKey: String?,
@@ -537,6 +546,10 @@ private fun OnboardingPage2Profile(
                     )
                 }
             }
+            return
+        }
+        if (countryCode == null) {
+            validationError = "Select your country"
             return
         }
         validationError = null
@@ -1300,6 +1313,22 @@ private fun OnboardingPage2Profile(
                     modifier = Modifier.padding(start = Dimens.spacing4),
                 )
             }
+
+            Spacer(modifier = Modifier.height(Dimens.spacing24))
+
+            Text(
+                text = "Country",
+                style = AppGlassTypography.sectionLabel,
+            )
+            Spacer(modifier = Modifier.height(Dimens.spacing8))
+            com.rulvix.ui.profile.CountryPickerField(
+                selectedCode = countryCode,
+                onSelected = {
+                    onCountryChange(it)
+                    if (validationError != null) validationError = null
+                },
+                isError = validationError != null && countryCode == null
+            )
 
             Spacer(modifier = Modifier.height(Dimens.spacing24))
 

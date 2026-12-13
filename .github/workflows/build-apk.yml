@@ -83,8 +83,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION="2.0.${{ github.run_number }}"
-          cp app/build/outputs/apk/release/*.apk "Rulvix-v${VERSION}.apk"
-          gh release create "v${VERSION}" "Rulvix-v${VERSION}.apk" \
+          # Fixed asset name so https://github.com/<repo>/releases/latest/download/Rulvix.apk always works.
+          cp app/build/outputs/apk/release/*.apk "Rulvix.apk"
+          gh release create "v${VERSION}" "Rulvix.apk" \
             --title "Rulvix- v${VERSION}" \
             --generate-notes \
             --target "${{ github.sha }}"

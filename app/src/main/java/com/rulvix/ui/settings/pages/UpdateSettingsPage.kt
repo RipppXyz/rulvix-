@@ -195,7 +195,7 @@ fun UpdateSettingsPage(
                     hazeState = hazeState
                 )
                 SettingsMetadataChip(
-                    text = if (includePrereleases) "Pre-release Channel" else "Stable Channel",
+                    text = "Stable Channel",
                     hazeState = hazeState
                 )
                 SettingsMetadataChip(
@@ -216,7 +216,7 @@ fun UpdateSettingsPage(
                     text = when {
                         isChecking -> "Checking..."
                         availableRelease != null -> "Refresh"
-                        else -> "Check for Updates"
+                        else -> "Check for updates"
                     },
                     onClick = {
                         scope.launch {
@@ -246,11 +246,11 @@ fun UpdateSettingsPage(
         }
 
         // Section 1: Update Preferences
-        OpenSettingsSectionHeader(title = "Update Preferences")
+        OpenSettingsSectionHeader(title = "Updates")
 
         OpenSettingsToggleRow(
-            title = "Automatic Update Checks",
-            subtitle = "Check GitHub Releases automatically when launching Rulvix-",
+            title = "Automatic updates",
+            subtitle = "Check for new versions automatically when Rulvix- starts",
             checked = autoCheckUpdates,
             onCheckedChange = { enabled ->
                 scope.launch {
@@ -258,129 +258,6 @@ fun UpdateSettingsPage(
                 }
             },
             hazeState = hazeState
-        )
-
-        OpenSettingsToggleRow(
-            title = "Receive Pre-Release Updates",
-            subtitle = "Include beta and release-candidate builds from GitHub",
-            checked = includePrereleases,
-            onCheckedChange = { enabled ->
-                scope.launch {
-                    preferencesRepository.setIncludePrereleases(enabled)
-                    updateManager.checkForUpdates(forceManual = true)
-                }
-            },
-            hazeState = hazeState
-        )
-
-        // Section 2: Latest Release Information
-        OpenSettingsSectionHeader(title = "Latest Release Information")
-
-        if (displayRelease != null) {
-            OpenSettingsRow(
-                title = "Latest GitHub Release",
-                subtitle = "${displayRelease.releaseTitle} (${displayRelease.tagName}) — ${displayRelease.publishedAt}",
-                onClick = {
-                    activeDialogRelease = displayRelease
-                    showUpdateDialog = true
-                },
-                trailingContent = {
-                    SettingsMetadataChip(
-                        text = displayRelease.tagName,
-                        hazeState = hazeState
-                    )
-                }
-            )
-
-            val changelogFirstLine = displayRelease.changelog.lines().firstOrNull { it.isNotBlank() }
-                ?: "Tap to read full release notes"
-
-            OpenSettingsRow(
-                title = "Release Notes & Changelog",
-                subtitle = changelogFirstLine,
-                onClick = {
-                    activeDialogRelease = displayRelease
-                    showUpdateDialog = true
-                },
-                trailingContent = {
-                    Icon(
-                        imageVector = Icons.Outlined.ChevronRight,
-                        contentDescription = null,
-                        tint = SettingsTokens.TextWhite42,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            )
-
-            OpenSettingsRow(
-                title = "Direct APK Asset",
-                subtitle = if (displayRelease.apkDownloadUrl != null) {
-                    "Universal Release APK available for in-app install"
-                } else {
-                    "Open release page on GitHub"
-                },
-                onClick = {
-                    activeDialogRelease = displayRelease
-                    showUpdateDialog = true
-                },
-                trailingContent = {
-                    SettingsPillButton(
-                        text = if (displayRelease.apkDownloadUrl != null) "Download" else "Open",
-                        isSolidWhite = false,
-                        onClick = {
-                            activeDialogRelease = displayRelease
-                            showUpdateDialog = true
-                        },
-                        hazeState = hazeState
-                    )
-                }
-            )
-        } else {
-            OpenSettingsRow(
-                title = "Release Feed",
-                subtitle = "Tap 'Check for Updates' above to query GitHub Releases",
-                trailingContent = {
-                    SettingsMetadataChip(
-                        text = "GitHub API",
-                        hazeState = hazeState
-                    )
-                }
-            )
-        }
-
-        // Section 3: Source & Releases
-        OpenSettingsSectionHeader(title = "Source & Releases")
-
-        OpenSettingsRow(
-            title = "GitHub Releases Page",
-            subtitle = "Browse all historical versions and APKs on GitHub",
-            onClick = { openUrl(AppUpdateConfig.GITHUB_RELEASES_URL) },
-            trailingContent = {
-                Icon(
-                    imageVector = Icons.Outlined.ChevronRight,
-                    contentDescription = null,
-                    tint = SettingsTokens.TextWhite42,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-        )
-
-        // Section 4: Setup & Onboarding
-        OpenSettingsSectionHeader(title = "Setup & Onboarding")
-
-        OpenSettingsRow(
-            title = "Replay Setup Walkthrough",
-            subtitle = "Test the 3-step interactive spotlight guide",
-            onClick = {
-                onNavigateHome?.invoke() ?: onBack()
-                com.rulvix.ui.walkthrough.WalkthroughCoordinator.instance.start(isFreshInstall = false)
-            },
-            trailingContent = {
-                SettingsMetadataChip(
-                    text = "Guide",
-                    hazeState = hazeState
-                )
-            }
         )
     }
 }

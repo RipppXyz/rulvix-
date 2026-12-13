@@ -59,7 +59,7 @@ Versioning is automatic: `versionName = 2.0.<run number>` and `versionCode = 100
 
 ## 5. Install
 
-* With signing secrets: open *Releases*, download `Rulvix-v2.0.N.apk`.
+* With signing secrets: open *Releases*, download `Rulvix.apk`.
 * Without signing secrets: download the APK from the workflow run's *Artifacts*. It is signed with a throwaway debug key and no Release is created, so you must uninstall before installing the next build.
 
 ## 6. Local build (optional)

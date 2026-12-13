@@ -5,7 +5,7 @@
 1. You push to `main`.
 2. `.github/workflows/build-apk.yml` runs with `APP_RUN_NUMBER=<run number>`.
 3. Gradle sets `versionName = 2.0.<N>` and `versionCode = 100 + N`.
-4. If the signing secrets are configured, the workflow publishes the GitHub Release `v2.0.<N>` with the asset `Rulvix-v2.0.<N>.apk`.
+4. If the signing secrets are configured, the workflow publishes the GitHub Release `v2.0.<N>` with the asset `Rulvix.apk` (fixed name, so the direct-download link never changes).
 
 ## How the app finds an update
 

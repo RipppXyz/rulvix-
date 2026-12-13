@@ -74,3 +74,84 @@ fun rankSearchResultsBestMatch(items: List<MediaItem>, query: String): List<Medi
             .thenBy { it.title.length }
     )
 }
+
+/** Optimal-string-alignment (Damerau-Levenshtein) distance with an early cut-off. */
+internal fun editDistance(a: String, b: String, maxDist: Int): Int {
+    if (a == b) return 0
+    if (kotlin.math.abs(a.length - b.length) > maxDist) return maxDist + 1
+    var prev2 = IntArray(b.length + 1)
+    var prev = IntArray(b.length + 1) { it }
+    var cur = IntArray(b.length + 1)
+    for (i in 1..a.length) {
+        cur[0] = i
+        var rowMin = cur[0]
+        for (j in 1..b.length) {
+            val cost = if (a[i - 1] == b[j - 1]) 0 else 1
+            var v = minOf(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost)
+            if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) {
+                v = minOf(v, prev2[j - 2] + 1)
+            }
+            cur[j] = v
+            if (v < rowMin) rowMin = v
+        }
+        if (rowMin > maxDist) return maxDist + 1
+        val t = prev2; prev2 = prev; prev = cur; cur = t
+    }
+    return prev[b.length]
+}
+
+private fun tokenTolerance(len: Int): Int = when {
+    len <= 3 -> 0
+    len <= 6 -> 1
+    else -> 2
+}
+
+/**
+ * Typo-tolerant score: total edit distance of the query tokens against the closest title tokens
+ * (a title token may also match as a prefix, so partially typed words work). Returns null if any
+ * query token has no acceptable match.
+ */
+internal fun fuzzyTitleScore(title: String, query: String): Int? {
+    val q = normalizeSearchText(query).split(' ').filter { it.isNotBlank() }
+    if (q.isEmpty()) return null
+    val t = normalizeSearchText(title).split(' ').filter { it.isNotBlank() }
+    if (t.isEmpty()) return null
+    var total = 0
+    for (qt in q) {
+        val tol = tokenTolerance(qt.length)
+        var best = Int.MAX_VALUE
+        for (tt in t) {
+            val full = editDistance(qt, tt, tol)
+            val pre = if (tt.length > qt.length) editDistance(qt, tt.substring(0, qt.length), tol) else Int.MAX_VALUE
+            val d = minOf(full, pre)
+            if (d < best) best = d
+            if (best == 0) break
+        }
+        if (best > tol) return null
+        total += best
+    }
+    return total
+}
+
+/** Items whose titles fuzzily match the query, best first. */
+fun fuzzyMatchItems(pool: List<MediaItem>, query: String, limit: Int): List<MediaItem> {
+    if (normalizeSearchText(query).length < 3) return emptyList()
+    return pool.asSequence()
+        .mapNotNull { item -> fuzzyTitleScore(item.title, query)?.let { item to it } }
+        .sortedWith(
+            compareBy<Pair<MediaItem, Int>> { it.second }
+                .thenByDescending { if (!it.first.posterUrl.isNullOrBlank()) 1 else 0 }
+                .thenByDescending { it.first.rating?.toFloatOrNull() ?: 0f }
+        )
+        .map { it.first }
+        .distinctBy { it.type to it.id }
+        .take(limit)
+        .toList()
+}
+
+/** Suggests a corrected query ("did you mean") from known titles, or null if nothing is close. */
+fun suggestCorrection(pool: List<MediaItem>, query: String): String? {
+    val best = fuzzyMatchItems(pool, query, 1).firstOrNull() ?: return null
+    val corrected = best.title.trim()
+    return corrected.takeIf { !normalizeSearchText(it).equals(normalizeSearchText(query), ignoreCase = true) }
+}
