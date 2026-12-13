@@ -17,6 +17,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -90,20 +93,17 @@ fun AppIgnitionSequence(
         while (isActive) {
             val done = androidx.compose.runtime.withFrameNanos { frameNs ->
                 val f = ((frameNs - introStartNs) / 1_000_000f / introMs).coerceIn(0f, 1f)
-                // 0..0.18 logo fades in, 0.18..0.42 hold, 0.38..0.62 logo dissolves,
-                // 0.36..1 coloured light streaks sweep sideways out of the centre.
-                val fadeIn = (f / 0.18f).coerceIn(0f, 1f)
-                val fadeOut = ((f - 0.38f) / 0.24f).coerceIn(0f, 1f)
-                logoAlpha.floatValue = fadeIn * (1f - fadeOut)
-                logoScale.floatValue = 0.92f + 0.08f * AppIgnitionTokens.IntroEase.transform(fadeIn) + 0.06f * f
-                val sp = ((f - 0.36f) / 0.64f).coerceIn(0f, 1f)
-                streakProgress.floatValue = AppIgnitionTokens.ZoomEase.transform(sp)
+                // Wordmark is revealed left-to-right (0..0.5), then held with a slow glow drift.
+                val reveal = (f / 0.5f).coerceIn(0f, 1f)
+                streakProgress.floatValue = if (reveal < 0.5f) 2f * reveal * reveal else 1f - ((-2f * reveal + 2f) * (-2f * reveal + 2f)) / 2f
+                logoAlpha.floatValue = 1f
+                logoScale.floatValue = 1f + 0.05f * f
                 f >= 1f
             }
             if (done) break
         }
         streakProgress.floatValue = 1f
-        logoAlpha.floatValue = 0f
+        logoAlpha.floatValue = 1f
         logoScale.floatValue = 1f
 
         // 2. Hold until Home data (or onboarding / pin lock) is ready, with a safety ceiling
@@ -198,30 +198,32 @@ fun AppIgnitionSequence(
                 .graphicsLayer { alpha = curtainAlpha.floatValue }
                 .background(baseBg)
         )
-        // Coloured light streaks sweeping sideways (drawn only; no bitmaps, very light on RAM).
-        Canvas(
+        // RULVIX wordmark: red, bold, revealed left-to-right like the reference launch animation.
+        androidx.compose.material3.Text(
+            text = "RULVIX",
+            color = androidx.compose.ui.graphics.Color(0xFFE50914),
+            fontSize = 58.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
+            letterSpacing = 3.sp,
+            maxLines = 1,
+            style = androidx.compose.ui.text.TextStyle(
+                shadow = androidx.compose.ui.graphics.Shadow(
+                    color = androidx.compose.ui.graphics.Color(0x99E50914),
+                    blurRadius = 36f
+                )
+            ),
             modifier = Modifier
-                .fillMaxSize()
                 .graphicsLayer {
                     val sc = logoScale.floatValue
                     scaleX = sc
                     scaleY = sc
-                    alpha = streakFade.floatValue
+                    alpha = streakFade.floatValue * logoAlpha.floatValue
                 }
-        ) {
-            drawLightStreaks(streakProgress.floatValue)
-        }
-        Image(
-            painter = painterResource(id = R.drawable.reu_logo),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .size(width = 220.dp, height = 110.dp)
-                .graphicsLayer {
-                    val sc = logoScale.floatValue
-                    scaleX = sc
-                    scaleY = sc
-                    alpha = logoAlpha.floatValue
+                .drawWithContent {
+                    val w = size.width * streakProgress.floatValue
+                    clipRect(left = 0f, top = -size.height, right = w, bottom = size.height * 2f) {
+                        this@drawWithContent.drawContent()
+                    }
                 }
         )
     }
