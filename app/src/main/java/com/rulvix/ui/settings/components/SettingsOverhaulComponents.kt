@@ -257,6 +257,9 @@ fun Modifier.settingsPressable(
  * - 40x40dp glass back button inside a 48x48dp touch target
  * - Large 32sp Medium headline with tight tracking
  */
+/** When true, [SettingsScaffold] renders only a section title and its content (used by the App Settings page). */
+val LocalSettingsEmbedded = compositionLocalOf { false }
+
 @Composable
 fun SettingsScaffold(
     title: String,
@@ -266,6 +269,25 @@ fun SettingsScaffold(
     overlay: @Composable (BoxScope.(HazeState) -> Unit)? = null,
     content: @Composable ColumnScope.(HazeState) -> Unit
 ) {
+    if (LocalSettingsEmbedded.current) {
+        Box(modifier = modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = title,
+                    style = TextStyle(
+                        fontFamily = AppFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 24.sp,
+                        color = Color.White
+                    ),
+                    modifier = Modifier.padding(top = 28.dp, bottom = 12.dp).semantics { heading() }
+                )
+                content(hazeState)
+            }
+            overlay?.invoke(this, hazeState)
+        }
+        return
+    }
     val isAmoled = LocalAmoledMode.current
     val uiBlurEnabled = LocalUiBlurEnabled.current
     val reduceMotion = LocalReduceMotion.current

@@ -1358,12 +1358,22 @@ fun AppNavHost(
                     )
                 }
             ) {
-                com.rulvix.ui.profile.ProfileScreen(
+                com.rulvix.ui.myrulvix.MyRulvixScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .hazeSource(state = navbarHazeState),
-                    onNavigateToPage = { route -> navController.navigateSafely(route) },
-                    onOpenLibrary = { route -> navController.navigateSafely(route) }
+                    onOpenMedia = { mediaId, type ->
+                        navController.navigateSafely(
+                            buildDetailsRoute(
+                                mediaId = mediaId,
+                                provider = registry.activePlugin.value.name,
+                                type = type.name
+                            )
+                        )
+                    },
+                    onOpenDownloads = { navController.navigateSafely("library?filter=downloads") },
+                    onOpenMyList = { navController.navigateSafely("library") },
+                    onOpenAppSettings = { navController.navigateSafely("settings/app") }
                 )
             }
 
@@ -1406,12 +1416,37 @@ fun AppNavHost(
                     )
                 }
             ) {
-                com.rulvix.ui.profile.ProfileScreen(
+                com.rulvix.ui.myrulvix.MyRulvixScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .hazeSource(state = navbarHazeState),
-                    onNavigateToPage = { route -> navController.navigateSafely(route) },
-                    onOpenLibrary = { route -> navController.navigateSafely(route) }
+                    onOpenMedia = { mediaId, type ->
+                        navController.navigateSafely(
+                            buildDetailsRoute(
+                                mediaId = mediaId,
+                                provider = registry.activePlugin.value.name,
+                                type = type.name
+                            )
+                        )
+                    },
+                    onOpenDownloads = { navController.navigateSafely("library?filter=downloads") },
+                    onOpenMyList = { navController.navigateSafely("library") },
+                    onOpenAppSettings = { navController.navigateSafely("settings/app") }
+                )
+            }
+
+            composable(
+                route = "settings/app",
+                enterTransition = { EuthopiarNavTransitions.lateralPushEnter(reduceMotion) },
+                exitTransition = { EuthopiarNavTransitions.lateralPushExit(reduceMotion) },
+                popEnterTransition = { EuthopiarNavTransitions.lateralPopEnter(reduceMotion) },
+                popExitTransition = { EuthopiarNavTransitions.lateralPopExit(reduceMotion) }
+            ) {
+                com.rulvix.ui.settings.AppSettingsScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenPluginManager = { navController.navigateSafely("settings/plugins") },
+                    onOpenCatalogRegions = { navController.navigateSafely("settings/appearance/catalog_regions") },
+                    onOpenSupporters = { navController.navigateSafely("settings/supporters") }
                 )
             }
 

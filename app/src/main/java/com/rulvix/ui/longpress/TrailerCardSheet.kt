@@ -344,6 +344,10 @@ fun TrailerCardSheet(
                     )
 
                     if (hasTrailer && !isVideoStopped && resolvedTrailerUrl != null) {
+                        val trailerContext = androidx.compose.ui.platform.LocalContext.current
+                        androidx.compose.runtime.LaunchedEffect(item.id) {
+                            com.rulvix.ui.myrulvix.TrailerHistory.record(trailerContext, item.id, item.title, item.posterUrl, item.type.name)
+                        }
                         TrailerPlayerSurface(
                             trailerUrl = resolvedTrailerUrl!!,
                             modifier = Modifier.fillMaxSize(),

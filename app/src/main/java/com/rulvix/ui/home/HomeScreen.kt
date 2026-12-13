@@ -1,5 +1,6 @@
 package com.rulvix.ui.home
 
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
@@ -827,6 +828,18 @@ fun HomeScreen(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
+                // One shared backdrop behind the logo row and the category chips; stays pinned while content scrolls.
+                .drawBehind {
+                    val f = headerScrollFraction.coerceIn(0f, 1f)
+                    drawRect(
+                        brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                            listOf(
+                                androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.60f + 0.40f * f),
+                                androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.90f * f)
+                            )
+                        )
+                    )
+                }
                 .headerMotionGraphics(
                     progress = headerVisibilityProgress,
                     isAppearing = !isPreviewActive,
@@ -836,7 +849,7 @@ fun HomeScreen(
         ) {
             TopHeaderBar(
                 registry = registry,
-                scrollFraction = { headerScrollFraction },
+                scrollFraction = { 0f },
                 hazeState = if (isPreviewActive) null else homeHazeState,
                 hasUpdateAvailable = updateState is UpdateCheckState.UpdateAvailable,
                 onUpdateBadgeClick = { showUpdateDialog = true },
