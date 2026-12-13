@@ -1,0 +1,11 @@
+LANGKAH (gampang)
+1. Upload zip ini ke folder drop/ di GitHub (cara biasa). Isinya cuma file musik baru + 3 file yang diedit.
+2. Tunggu Actions "Build APK" selesai. Kalau merah, kirim log error-nya ke gw.
+
+File baru/diganti:
+- app/src/main/java/com/rulvix/music/  (MusicModels, YtMusicApi, MusicPlayer, MusicService, LyricsRepository)
+- app/src/main/java/com/rulvix/ui/music/  (MusicHomeScreen, MusicOverlay, MusicWidgets, NowPlayingScreen)
+File diedit (berdasar Rulvix-v28):
+- app/src/main/java/com/rulvix/ui/navigation/AppNavHost.kt  (tab Music buka MusicHomeScreen + MusicOverlayHost di atas navbar)
+- app/src/main/AndroidManifest.xml  (tambah service MusicService)
+- app/build.gradle.kts  (media3-session, okhttp, opt-in UnstableApi)

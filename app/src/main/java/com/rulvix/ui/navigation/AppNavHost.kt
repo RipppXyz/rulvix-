@@ -1096,7 +1096,7 @@ fun AppNavHost(
                 popEnterTransition = { fadeIn(animationSpec = tween(200)) },
                 popExitTransition = { fadeOut(animationSpec = tween(200)) }
             ) {
-                com.rulvix.ui.music.MusicComingSoonScreen(
+                com.rulvix.ui.music.MusicHomeScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .hazeSource(state = navbarHazeState)
@@ -1710,6 +1710,12 @@ fun AppNavHost(
                         .then(ignitionNavModifier)
                 )
             }
+
+            com.rulvix.ui.music.MusicOverlayHost(
+                showMini = !currentRoute.startsWith("player"),
+                navbarShown = navbarVisible.value && !isAnyFullscreenVisible &&
+                    !windowDimensions.useSideNavigationRail
+            )
                     }
 
             val snackbarLiftTarget = if (showBottomNav && navbarVisible.value) 1f else 0f
