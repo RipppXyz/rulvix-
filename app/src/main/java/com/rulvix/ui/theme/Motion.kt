@@ -491,7 +491,7 @@ object EuthopiarNavTransitions {
         if (fromTab == null && toTab != null && isLateralChildRoute(fromRoute)) {
             return lateralPopEnter(reduceMotion, isRtl = isRtl)
         }
-        if (fromTab == null || toTab == null) return fadeThroughEnter(reduceMotion)
+        if (fromTab == null || toTab == null || fromTab == toTab) return fadeThroughEnter(reduceMotion)
         if (reduceMotion) return fadeIn(snap())
 
         val spec = tabTransitionFor(fromTab, toTab)
@@ -532,7 +532,7 @@ object EuthopiarNavTransitions {
         if (fromTab != null && toTab == null && isLateralChildRoute(toRoute)) {
             return lateralPushExit(reduceMotion, isRtl = isRtl)
         }
-        if (fromTab == null || toTab == null) return fadeThroughExit(reduceMotion)
+        if (fromTab == null || toTab == null || fromTab == toTab) return fadeThroughExit(reduceMotion)
         if (reduceMotion) return fadeOut(snap())
 
         val spec = tabTransitionFor(fromTab, toTab)

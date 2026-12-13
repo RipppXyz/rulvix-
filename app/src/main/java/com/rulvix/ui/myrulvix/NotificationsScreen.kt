@@ -69,8 +69,10 @@ fun NotificationsScreen(
     }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { permissionGranted = it }
 
+    val navbarVisible = com.rulvix.ui.navigation.LocalNavbarVisible.current
     LaunchedEffect(Unit) {
-        ReleaseNotifications.checkForNewReleases(context, push = false)
+        navbarVisible.value = true
+        try { ReleaseNotifications.checkForNewReleases(context, push = false) } catch (_: Exception) {}
         ReleaseNotifications.markAllRead(context)
     }
 
