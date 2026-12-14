@@ -88,6 +88,10 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
             // kuromoji ships duplicate docs; its 13 MB dictionary is downloaded on demand instead.
             excludes += "META-INF/*.md"
+            // Several libraries ship license/notice files under the same path.
+            excludes += "META-INF/{DEPENDENCIES,INDEX.LIST,LICENSE*,NOTICE*,ASL2.0,asm-license.txt}"
+            excludes += "META-INF/{thirdparty-LICENSE,thirdparty-NOTICE,FastDoubleParser-LICENSE,FastDoubleParser-NOTICE}"
+            excludes += "META-INF/versions/*/OSGI-INF/MANIFEST.MF"
             excludes += "com/atilika/kuromoji/ipadic/*.bin"
         }
         jniLibs {

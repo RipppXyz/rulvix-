@@ -87,3 +87,11 @@
 -dontwarn okhttp3.internal.Util
 -dontwarn okhttp3.internal.platform.**
 -dontwarn org.mozilla.javascript.tools.**
+
+# Optional JVM-only APIs referenced by the extractors and Jackson; not present on Android.
+-dontwarn java.beans.**
+-dontwarn javax.script.**
+-dontwarn jdk.dynalink.**
+-dontwarn com.google.re2j.**
+-dontwarn org.slf4j.**
+-keep class * extends com.google.protobuf.GeneratedMessageLite { *; }
