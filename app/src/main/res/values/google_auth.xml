@@ -1,8 +1,2 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!--
-        Paste your Google "Web application" OAuth client ID here (looks like 123456-abc.apps.googleusercontent.com).
-        It is not a secret. While it is empty the app falls back to the phone's Google account picker.
-    -->
-    <string name="google_web_client_id" translatable="false"></string>
-</resources>
+<resources></resources>

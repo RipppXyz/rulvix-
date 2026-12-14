@@ -25,6 +25,9 @@ android {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }
 
+        // Google Web client ID comes from env (GitHub secret GOOGLE_WEB_CLIENT_ID)
+        resValue("string", "google_web_client_id", System.getenv("GOOGLE_WEB_CLIENT_ID") ?: "")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
