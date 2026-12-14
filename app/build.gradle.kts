@@ -56,6 +56,7 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        isCoreLibraryDesugaringEnabled = true
     }
 
     buildFeatures {
@@ -85,9 +86,13 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            // kuromoji ships duplicate docs; its 13 MB dictionary is downloaded on demand instead.
+            excludes += "META-INF/*.md"
+            excludes += "com/atilika/kuromoji/ipadic/*.bin"
         }
         jniLibs {
             useLegacyPackaging = true
+            pickFirsts += "**/libc++_shared.so"
         }
     }
 }
@@ -103,8 +108,7 @@ kotlin {
             "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api",
             "-opt-in=androidx.compose.ui.ExperimentalComposeUiApi",
             "-opt-in=androidx.compose.animation.ExperimentalAnimationApi",
-            "-opt-in=androidx.compose.animation.ExperimentalSharedTransitionApi",
-            "-opt-in=androidx.media3.common.util.UnstableApi"
+            "-opt-in=androidx.compose.animation.ExperimentalSharedTransitionApi"
         )
     }
 }
@@ -115,6 +119,12 @@ ksp {
 
 dependencies {
     implementation(project(":core"))
+    implementation(project(":common"))
+    implementation(project(":domain"))
+    implementation(project(":ktorExt"))
+    implementation(project(":kotlinYtmusicScraper"))
+    implementation(project(":lyricsService"))
+    coreLibraryDesugaring(libs.desugar.nio)
     implementation(files(rootProject.file("core/libs/lib-nuvio-engine-android-0.1.6.aar")))
 
     // AndroidX & Lifecycle
@@ -151,8 +161,6 @@ dependencies {
     implementation(libs.media3.exoplayer.hls)
     implementation(libs.media3.exoplayer.dash)
     implementation(libs.media3.ui)
-    implementation(libs.media3.session)
-    implementation(libs.okhttp)
     implementation(libs.media3.datasource.okhttp)
     implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.5.0+1")
 

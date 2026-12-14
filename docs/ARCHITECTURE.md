@@ -28,3 +28,9 @@ Package / applicationId: `com.rulvix`. Some internal class names still start wit
 * No haptic feedback anywhere.
 * Prefer `graphicsLayer` animations; avoid per-frame state reads in composition.
 * Keep image crossfades short.
+
+## Music engine
+
+`music/` holds the `common`, `domain`, `ktorExt`, `kotlinYtmusicScraper` and `lyricsService` modules copied from
+[SimpMusic](https://github.com/maxrave-dev/SimpMusic) (GPL-3.0), built for Android only. They contact YouTube Music,
+lyrics providers, and (for stream signature decoding) `api.pipepipe.dev` and player tables on `raw.githubusercontent.com`.
