@@ -98,19 +98,24 @@ fun ProfileAvatarImage(
             effectiveAvatarId.startsWith("custom:") -> {
                 val fileName = effectiveAvatarId.removePrefix("custom:")
                 val file = CustomAvatarRepository.getAvatarFile(context, fileName)
-                if (file.exists()) file else "file:///android_asset/profiles/default1.webp"
+                if (file.exists()) file else null
             }
             effectiveAvatarId.startsWith("file://") || effectiveAvatarId.startsWith("content://") -> {
                 effectiveAvatarId
             }
             effectiveAvatarId.startsWith("/") -> {
                 val file = java.io.File(effectiveAvatarId)
-                if (file.exists()) file else "file:///android_asset/profiles/default1.webp"
+                if (file.exists()) file else null
             }
-            else -> {
-                val normalizedId = com.rulvix.data.profile.normalizeProfileAvatarId(effectiveAvatarId)
-                "file:///android_asset/profiles/$normalizedId.webp"
-            }
+            else -> null
+        }
+    }
+    val nfAvatarId: String? = remember(effectiveAvatarId, imageModel, unlockedGiftedAvatar) {
+        when {
+            unlockedGiftedAvatar != null -> null
+            com.rulvix.ui.profile.NetflixAvatarCatalog.isNf(effectiveAvatarId) -> effectiveAvatarId
+            imageModel == null && !effectiveAvatarId.startsWith("gift:") -> com.rulvix.data.profile.DEFAULT_AVATAR_ID
+            else -> null
         }
     }
 
@@ -141,6 +146,13 @@ fun ProfileAvatarImage(
                 contentDescription = contentDescription,
                 animate = animate,
                 modifier = Modifier.fillMaxSize(),
+            )
+        } else if (nfAvatarId != null) {
+            NetflixStyleAvatar(
+                avatarId = nfAvatarId,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .semantics { if (contentDescription != null) a11yContentDescription = contentDescription },
             )
         } else if (imageModel != null) {
             var isLoadError by remember(imageModel) { mutableStateOf(false) }

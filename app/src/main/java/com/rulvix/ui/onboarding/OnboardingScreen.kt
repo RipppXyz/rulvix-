@@ -179,6 +179,7 @@ import kotlinx.coroutines.withContext
 fun OnboardingScreen(
     onComplete: () -> Unit,
     modifier: Modifier = Modifier,
+    onExitToAuth: (() -> Unit)? = null,
     viewModel: OnboardingViewModel = viewModel(),
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -297,10 +298,12 @@ fun OnboardingScreen(
         }
     }
 
-    BackHandler(enabled = currentPage > 1) {
+    BackHandler(enabled = currentPage > 1 || onExitToAuth != null) {
         if (currentPage > 1) {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             navigateToPage(currentPage - 1)
+        } else {
+            onExitToAuth?.invoke()
         }
     }
 
@@ -344,11 +347,11 @@ fun OnboardingScreen(
             ) {
                 Box(modifier = Modifier.widthIn(max = 480.dp)) {
                     OnboardingTopRow(
-                        showBackButton = currentPage > 1,
+                        showBackButton = currentPage > 1 || onExitToAuth != null,
                         onBack = {
                             executeDebounced {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                navigateToPage(currentPage - 1)
+                                if (currentPage > 1) navigateToPage(currentPage - 1) else onExitToAuth?.invoke()
                             }
                         },
                         onSkip = {

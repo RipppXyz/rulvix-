@@ -32,6 +32,7 @@ private const val PLUGIN_AUTO_SYNC_INTERVAL_MS = 10L * 60L * 1000L
 class EuthopiarApp : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
+        com.rulvix.ui.util.CrashReporter.install(this)
         val prefs = getSharedPreferences("euthopiar_session", Context.MODE_PRIVATE)
         val lastIndex = prefs.getInt("launch_session_index", 0)
         val nextIndex = lastIndex + 1

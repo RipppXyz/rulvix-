@@ -50,7 +50,8 @@ val Error = Color(0xFFFF453A)
 val SignalGood = Color(0xFF3DDC97)
 val SignalFair = Color(0xFFF5B83D)
 val SignalPoor = Color(0xFFFF5A5F)
-val GoldAccent = Color(0xFFD4AF37)
+// Netflix-style red theme: the former gold accent now resolves to the brand red.
+val GoldAccent = Color(0xFFE50914)
 
 /**
  * Canonical centralized color palette across all Euthopiar surfaces, glass overlays, and sheets.

@@ -38,3 +38,19 @@ Legacy class names such as `EuthopiarApp` are intentionally kept; do not mass-re
 - Home hero card, search page and details layout are not pixel-matched to the reference app yet.
 - A toggle for plugin auto-sync in Settings.
 - Removing unused gift/supporter assets (`app/src/main/assets/profiles`) must be done carefully (`PixelArtCatalog`).
+
+## Entry flow and theme (v29)
+
+- First launch: `ui/auth/AuthFlowHost` -> Welcome (poster wall + "Continue with Google" / "Continue as Guest") -> Sign in / Create account (Google path only) -> existing profile + customize onboarding.
+- "Google" = Android account chooser (`AccountManager.newChooseAccountIntent`, Google accounts only). No OAuth, no token, no new SDK. Accounts live only on the phone (`LocalAccountStore`, PBKDF2 hash).
+- Guest has no e-mail and no password.
+- Profile icons are 24 original square smileys drawn in code (`ui/profile/NetflixAvatars.kt`, ids `nf01..nf24`); old `default1..8` ids map to `nf01..nf08`.
+- Theme accent is Netflix red (`Accent`, `GoldAccent` and Material `primary`/`secondary`).
+- `CrashReporter` stores the last uncaught crash in `files/last_crash.txt` and shows it once with a Copy button on the next launch.
+- The Music tab is back to a plain "Coming soon" screen; all music engine work is on hold.
+
+## Google Sign-In and Sign Out (v30)
+
+- Real Google Sign-In uses Credential Manager (`ui/auth/GoogleSignIn.kt`). It needs the OAuth **Web** client ID in `app/src/main/res/values/google_auth.xml`; if it is empty the app falls back to the phone's account picker.
+- Google Cloud also needs an **Android** OAuth client (package `com.rulvix` + SHA-1 of the signing key CI uses).
+- Sign Out lives at the bottom of the Profile sheet (`ProfileSheet.kt`); it sets `LocalAccountStore.signedOut`, which makes `AppNavHost` show the Welcome flow again without redoing profile creation.

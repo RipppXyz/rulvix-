@@ -31,6 +31,12 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +74,33 @@ fun ProfileSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
+    val appContext = LocalContext.current
+    var confirmSignOut by remember { mutableStateOf(false) }
+    if (confirmSignOut) {
+        AlertDialog(
+            onDismissRequest = { confirmSignOut = false },
+            containerColor = Color(0xFF1C1C1C),
+            title = { Text("Sign out of Rulvix-?", color = Color.White) },
+            text = {
+                Text(
+                    "You will go back to the Welcome page. Your profiles and lists stay on this phone.",
+                    color = Color(0xFFD0D0D0)
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmSignOut = false
+                    scope.launch {
+                        com.rulvix.ui.auth.GoogleSignIn.clearState(appContext)
+                        com.rulvix.ui.auth.LocalAccountStore.signOutFromApp(appContext)
+                    }
+                }) { Text("Sign Out", color = Color(0xFFE50914)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmSignOut = false }) { Text("Cancel", color = Color.White) }
+            }
+        )
+    }
     fun close(after: () -> Unit) {
         scope.launch { sheetState.hide() }.invokeOnCompletion { after() }
     }
@@ -186,7 +219,17 @@ fun ProfileSheet(
             SheetRow(Icons.Filled.Settings, "App Settings") { close(onOpenAppSettings) }
             Spacer(Modifier.height(14.dp))
             SheetRow(Icons.Filled.HelpOutline, "Help") { close(onOpenHelp) }
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(24.dp))
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Text(
+                    "Sign Out", color = Color(0xFFB3B3B3), fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .pressable(scaleDown = 0.95f) { confirmSignOut = true }
+                        .padding(horizontal = 32.dp, vertical = 14.dp)
+                )
+            }
+            Spacer(Modifier.height(20.dp))
         }
     }
 }

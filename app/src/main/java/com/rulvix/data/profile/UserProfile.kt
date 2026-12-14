@@ -35,25 +35,19 @@ data class ProfileAvatarPreset(
     val drawableRes: Int = R.drawable.avatar_retro_cinephile,
 )
 
-const val DEFAULT_AVATAR_ID = "default1"
+const val DEFAULT_AVATAR_ID = "nf01"
 
-val defaultAvatarPresets = listOf(
-    ProfileAvatarPreset("default1", "Default 1"),
-    ProfileAvatarPreset("default2", "Default 2"),
-    ProfileAvatarPreset("default3", "Default 3"),
-    ProfileAvatarPreset("default4", "Default 4"),
-    ProfileAvatarPreset("default5", "Default 5"),
-    ProfileAvatarPreset("default6", "Default 6"),
-    ProfileAvatarPreset("default7", "Default 7"),
-    ProfileAvatarPreset("default8", "Default 8"),
-)
+/** 24 original square smiley icons (drawn in code, see NetflixAvatars.kt). */
+val defaultAvatarPresets: List<ProfileAvatarPreset> =
+    com.rulvix.ui.profile.NetflixAvatarCatalog.all.map { ProfileAvatarPreset(it.id, it.label) }
 
 private val VALID_DEFAULT_AVATAR_IDS = defaultAvatarPresets.map { it.id }.toSet()
+private val LEGACY_DEFAULT_AVATAR = Regex("default([1-8])")
 
 /**
- * Normalizes a profile avatar ID onto the current `default1..default8` asset set.
+ * Normalizes a profile avatar ID onto the current `nf01..nf24` icon set.
  * Preserves custom user photos (`custom:`, `file://`, `content://`, `/`) and Creator Gift avatars (`gift:`).
- * Switches removed previous default presets (`avatar_1..avatar_8`, legacy names, blank/unknown) cleanly to `default1`.
+ * Old `default1..default8` ids map to `nf01..nf08`; blank/unknown ids fall back to `nf01`.
  */
 fun normalizeProfileAvatarId(rawId: String?): String {
     val trimmed = rawId?.trim().orEmpty()
@@ -67,6 +61,8 @@ fun normalizeProfileAvatarId(rawId: String?): String {
         return trimmed
     }
     val lower = trimmed.removeSuffix(".png").removeSuffix(".webp").lowercase()
+    val legacy = LEGACY_DEFAULT_AVATAR.matchEntire(lower)
+    if (legacy != null) return "nf0" + legacy.groupValues[1]
     return if (lower in VALID_DEFAULT_AVATAR_IDS) lower else DEFAULT_AVATAR_ID
 }
 
@@ -92,17 +88,8 @@ enum class AvatarPreset(val id: String, val title: String, val drawableRes: Int)
  * Avatar glow color helper mapping avatar preset IDs to vibrant ambient colors.
  */
 fun getAvatarGlowColor(avatarId: String): Color {
-    return when (normalizeProfileAvatarId(avatarId)) {
-        "default1" -> Color(0xFFE50914) // Crimson
-        "default2" -> Color(0xFF00E5FF) // Cyan
-        "default3" -> Color(0xFFFF9100) // Amber
-        "default4" -> Color(0xFFE040FB) // Neon Purple
-        "default5" -> Color(0xFF00E676) // Emerald Green
-        "default6" -> Color(0xFFFFD700) // Gold
-        "default7" -> Color(0xFF3D5AFE) // Electric Blue
-        "default8" -> Color(0xFFFF4081) // Hot Pink
-        else -> Color(0xFFD4AF37) // Custom or gifted avatar ambient gold
-    }
+    return com.rulvix.ui.profile.NetflixAvatarCatalog.find(normalizeProfileAvatarId(avatarId))?.bg
+        ?: Color(0xFFE50914)
 }
 
 /**

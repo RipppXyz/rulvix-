@@ -37,13 +37,13 @@ fun HomeCategoryChips(
             val selected = index == selectedIndex
             Text(
                 text = label,
-                color = if (selected) Color.Black else Color.White,
+                color = Color.White,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(if (selected) Color.White else Color(0xCC2A2A2A))
+                    .background(if (selected) Color(0xFFE50914) else Color(0xCC2A2A2A))
                     .clickable { onSelected(index) }
                     .padding(horizontal = 14.dp, vertical = 8.dp)
             )

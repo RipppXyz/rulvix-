@@ -21,12 +21,12 @@ import com.rulvix.data.preferences.PreferencesRepository
 import kotlinx.coroutines.flow.flowOf
 
 private val DarkColorScheme = darkColorScheme(
-    primary = TextPrimary,
-    onPrimary = Background,
+    primary = Accent,
+    onPrimary = TextPrimary,
     primaryContainer = SurfaceHigh,
     onPrimaryContainer = TextPrimary,
-    secondary = TextPrimary,
-    onSecondary = Background,
+    secondary = Accent,
+    onSecondary = TextPrimary,
     secondaryContainer = SurfaceLow,
     onSecondaryContainer = TextPrimary,
     tertiary = Accent,

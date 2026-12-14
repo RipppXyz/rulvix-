@@ -380,6 +380,7 @@ fun AppNavHost(
         com.rulvix.ui.theme.LocalGlassStyle provides glassStyle,
         com.rulvix.data.gifts.LocalEntitlements provides giftEntitlements
     ) {
+        com.rulvix.ui.util.CrashReportDialogHost()
         val profileManager = remember { com.rulvix.data.profile.ProfileManager.getInstance(context) }
         val activeProfile by profileManager.activeProfile.collectAsState()
         val unlockedProfileIds by profileManager.unlockedProfileIds.collectAsState()
@@ -437,17 +438,37 @@ fun AppNavHost(
                             }
                         }
                 ) {
-                    com.rulvix.ui.onboarding.OnboardingScreen(
-                        onComplete = {
-                            coroutineScope.launch {
-                                isOnboardingExiting = true
-                                if (!reduceMotion) {
-                                    delay(Motion.DurationExit.toLong())
+                    com.rulvix.ui.auth.AuthFlowHost { exitToAuth ->
+                        com.rulvix.ui.onboarding.OnboardingScreen(
+                            onComplete = {
+                                coroutineScope.launch {
+                                    isOnboardingExiting = true
+                                    if (!reduceMotion) {
+                                        delay(Motion.DurationExit.toLong())
+                                    }
+                                    preferencesRepository.setFirstRunCompleted(true)
                                 }
-                                preferencesRepository.setFirstRunCompleted(true)
-                            }
-                        }
-                    )
+                            },
+                            onExitToAuth = exitToAuth
+                        )
+                    }
+                }
+            }
+            return@CompositionLocalProvider
+        }
+
+        remember { com.rulvix.ui.auth.LocalAccountStore.loadSignedOut(context); true }
+        val signedOut by com.rulvix.ui.auth.LocalAccountStore.signedOut.collectAsState()
+        if (signedOut) {
+            CompositionLocalProvider(
+                LocalActiveHazeState provides null,
+                LocalGlassOverlayHost provides null
+            ) {
+                com.rulvix.ui.auth.AuthFlowHost { _ ->
+                    LaunchedEffect(Unit) {
+                        com.rulvix.ui.auth.LocalAccountStore.clearSignedOut(context)
+                    }
+                    Box(modifier = Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black))
                 }
             }
             return@CompositionLocalProvider

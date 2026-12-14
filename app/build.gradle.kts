@@ -56,7 +56,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-        isCoreLibraryDesugaringEnabled = true
     }
 
     buildFeatures {
@@ -86,17 +85,9 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
-            // kuromoji ships duplicate docs; its 13 MB dictionary is downloaded on demand instead.
-            excludes += "META-INF/*.md"
-            // Several libraries ship license/notice files under the same path.
-            excludes += "META-INF/{DEPENDENCIES,INDEX.LIST,LICENSE*,NOTICE*,ASL2.0,asm-license.txt}"
-            excludes += "META-INF/{thirdparty-LICENSE,thirdparty-NOTICE,FastDoubleParser-LICENSE,FastDoubleParser-NOTICE}"
-            excludes += "META-INF/versions/*/OSGI-INF/MANIFEST.MF"
-            excludes += "com/atilika/kuromoji/ipadic/*.bin"
         }
         jniLibs {
             useLegacyPackaging = true
-            pickFirsts += "**/libc++_shared.so"
         }
     }
 }
@@ -123,12 +114,6 @@ ksp {
 
 dependencies {
     implementation(project(":core"))
-    implementation(project(":common"))
-    implementation(project(":domain"))
-    implementation(project(":ktorExt"))
-    implementation(project(":kotlinYtmusicScraper"))
-    implementation(project(":lyricsService"))
-    coreLibraryDesugaring(libs.desugar.nio)
     implementation(files(rootProject.file("core/libs/lib-nuvio-engine-android-0.1.6.aar")))
 
     // AndroidX & Lifecycle
@@ -176,6 +161,11 @@ dependencies {
 
     // DataStore Preferences
     implementation("androidx.datastore:datastore-preferences:1.1.1")
+
+    // Google Sign-In (Credential Manager)
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 
     // Palette
     implementation("androidx.palette:palette-ktx:1.0.0")

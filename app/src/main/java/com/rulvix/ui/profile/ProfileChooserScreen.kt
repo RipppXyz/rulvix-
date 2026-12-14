@@ -128,17 +128,21 @@ fun ProfileChooserScreen(
     val intro = remember { Animatable(0f) }
     var pickedId by remember { mutableStateOf<String?>(null) }
     var pickedCenter by remember { mutableStateOf(Offset.Zero) }
-    var hero by remember { mutableStateOf<MediaItem?>(null) }
+    var heroPosters by remember { mutableStateOf<List<String>>(emptyList()) }
 
     LaunchedEffect(Unit) {
         intro.animateTo(1f, tween(700))
     }
     LaunchedEffect(Unit) {
-        hero = try {
+        heroPosters = try {
             com.rulvix.core.util.TmdbBridge.fetchTrendingAll()
-                .firstOrNull { !it.backdropUrl.isNullOrBlank() || !it.posterUrl.isNullOrBlank() }
+                .mapNotNull { item ->
+                    item.posterUrl?.takeIf { it.isNotBlank() } ?: item.backdropUrl?.takeIf { it.isNotBlank() }
+                }
+                .distinct()
+                .take(18)
         } catch (_: Exception) {
-            null
+            emptyList()
         }
     }
 
@@ -182,15 +186,12 @@ fun ProfileChooserScreen(
                 .fillMaxHeight(0.68f)
                 .graphicsLayer { alpha = intro.value * backdropFade }
         ) {
-            hero?.let { h ->
-                AsyncImage(
-                    model = h.posterUrl ?: h.backdropUrl,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    alignment = Alignment.TopCenter,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+            com.rulvix.ui.auth.RotatingPosterWall(
+                posterUrls = heroPosters,
+                modifier = Modifier
+                    .statusBarsPadding()
+                    .padding(start = 10.dp, end = 10.dp, top = 8.dp)
+            )
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -203,31 +204,15 @@ fun ProfileChooserScreen(
                         )
                     )
             )
-            hero?.let { h ->
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 36.dp, start = 24.dp, end = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = h.title,
-                        color = Color.White,
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Black,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "Trending now",
-                        color = Color.White.copy(alpha = 0.85f),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
+            Text(
+                text = "Trending now",
+                color = Color.White.copy(alpha = 0.85f),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 36.dp)
+            )
         }
 
         // Bottom: heading + grid
