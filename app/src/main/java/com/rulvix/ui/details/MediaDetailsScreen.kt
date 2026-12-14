@@ -2414,8 +2414,7 @@ private fun DetailsMetaBlock(
                     Text(
                         text = "·",
                         style = AppTypography.labelSmall,
-                        color = TextWhite54,
-                        modifier = Modifier.align(Alignment.CenterVertically)
+                        color = TextWhite54
                     )
                 }
                 Text(
@@ -2423,8 +2422,7 @@ private fun DetailsMetaBlock(
                     style = AppTypography.labelSmall.tabularNumbers(),
                     color = TextWhite54,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.align(Alignment.CenterVertically)
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

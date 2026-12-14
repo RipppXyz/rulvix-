@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.Constraints
 /**
  * App-owned wrapping row. Replaces androidx.compose.foundation.layout.FlowRow, whose binary
  * signature differs between Compose versions and crashed at runtime with NoSuchMethodError.
- * Children wrap to a new line when they do not fit; arrangements work like Row/Column.
+ * Children wrap to a new line when they do not fit and are centered vertically inside their row.
  */
 @Composable
 fun FlowRow(
@@ -60,7 +60,7 @@ fun FlowRow(
                 val sizes = IntArray(row.size) { row[it].width }
                 val xs = IntArray(row.size)
                 with(horizontalArrangement) { arrange(width, sizes, layoutDirection, xs) }
-                row.forEachIndexed { j, p -> p.placeRelative(xs[j], rowYs[i]) }
+                row.forEachIndexed { j, p -> p.placeRelative(xs[j], rowYs[i] + (rowHeights[i] - p.height) / 2) }
             }
         }
     }
