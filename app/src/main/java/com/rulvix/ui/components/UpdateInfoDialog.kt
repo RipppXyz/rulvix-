@@ -1,5 +1,7 @@
 package com.rulvix.ui.components
 
+import com.rulvix.ui.util.FlowRow
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween

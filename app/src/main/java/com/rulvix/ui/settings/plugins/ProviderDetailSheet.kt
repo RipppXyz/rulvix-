@@ -1,5 +1,7 @@
 package com.rulvix.ui.settings.plugins
 
+import com.rulvix.ui.util.FlowRow
+
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.snap
