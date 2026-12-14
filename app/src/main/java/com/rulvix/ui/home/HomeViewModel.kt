@@ -707,6 +707,18 @@ class HomeViewModel(
             }
             if (!coroutineContext.isActive) return
 
+            // Hide unreleased titles without a poster; push posterless titles to the end of each row.
+            rows = rows.map { row ->
+                val isRanked = row.title.contains("top 10", ignoreCase = true) || row.title.contains("top ten", ignoreCase = true)
+                row.copy(
+                    items = if (isRanked) {
+                        with(com.rulvix.ui.util.CatalogQuality) { row.items.cleanKeepOrder() }
+                    } else {
+                        with(com.rulvix.ui.util.CatalogQuality) { row.items.cleanRow() }
+                    }
+                )
+            }.filter { it.items.isNotEmpty() }
+
             if (rows.isEmpty()) {
                 android.util.Log.w("HomeViewModel", "No content available for current provider after $attempts attempts")
                 if (rawCatalogRows.isEmpty()) {
@@ -739,6 +751,15 @@ class HomeViewModel(
                 val rawCandidates = heroSourceRows.flatMap { it.items }
                     .filter { !it.backdropUrl.isNullOrBlank() || !it.posterUrl.isNullOrBlank() }
                     .distinctBy { it.id }
+                    .let { all ->
+                        // Banner prefers released, poster-backed titles from 2010 onwards (fallback keeps the old pool).
+                        val preferred = all.filter {
+                            com.rulvix.ui.util.CatalogQuality.hasPoster(it) &&
+                                com.rulvix.ui.util.CatalogQuality.isModern(it) &&
+                                !com.rulvix.ui.util.CatalogQuality.isUnreleased(it)
+                        }
+                        if (preferred.size >= 4) preferred else all
+                    }
 
                 val candidates = (if (activePresets.any { it.isIndianRegion }) {
                     rawCandidates.filterNot { com.rulvix.core.util.TmdbBridge.isIndianTvSerial(it) }

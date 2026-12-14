@@ -177,7 +177,8 @@ class MainActivity : ComponentActivity() {
                 var showProfilePicker by rememberSaveable {
                     mutableStateOf(
                         !isWarmStart &&
-                            com.rulvix.data.profile.ProfileManager.getInstance(applicationContext).profiles.value.isNotEmpty()
+                            com.rulvix.data.profile.ProfileManager.getInstance(applicationContext).profiles.value.isNotEmpty() &&
+                            !com.rulvix.ui.profile.ProfilePickerSession.isFresh(applicationContext)
                     )
                 }
 
@@ -203,7 +204,10 @@ class MainActivity : ComponentActivity() {
 
                     com.rulvix.ui.profile.ProfilePickerOverlay(
                         visible = showProfilePicker,
-                        onPicked = { showProfilePicker = false }
+                        onPicked = {
+                            com.rulvix.ui.profile.ProfilePickerSession.markPicked(applicationContext)
+                            showProfilePicker = false
+                        }
                     )
 
                     if (showSplash) {

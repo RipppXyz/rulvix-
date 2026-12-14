@@ -636,16 +636,14 @@ fun AppNavHost(
             }
         }
 
-        // Catalog region follows the active profile's country (applied once per profile/country).
-        LaunchedEffect(activeProfile.id, activeProfile.countryCode) {
-            val code = activeProfile.countryCode ?: return@LaunchedEffect
+        // Catalog is always global (not tied to the profile country). Applied once per install.
+        LaunchedEffect(activeProfile.id) {
             val sp = context.getSharedPreferences("rulvix_region", android.content.Context.MODE_PRIVATE)
-            val key = "${activeProfile.id}:$code"
-            if (sp.getString("applied", null) == key) return@LaunchedEffect
-            val preset = listOf(com.rulvix.core.model.ContentRegionPreset.forCountry(code))
+            if (sp.getString("applied", null) == "global_v1") return@LaunchedEffect
+            val preset = listOf(com.rulvix.core.model.ContentRegionPreset.GLOBAL)
             preferencesRepository.setContentRegionPresets(preset)
             com.rulvix.core.util.TmdbBridge.activeRegionPresets = preset
-            sp.edit().putString("applied", key).apply()
+            sp.edit().putString("applied", "global_v1").apply()
         }
 
         LaunchedEffect(firstRunCompleted, lastSavedVersion, walkthroughCompletedVersion, activeProfile.isKids) {

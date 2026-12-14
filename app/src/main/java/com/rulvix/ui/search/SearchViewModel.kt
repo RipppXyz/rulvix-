@@ -334,7 +334,7 @@ class SearchViewModel(
                 isRefining.value = snapshot.isRefining
                 when {
                     snapshot.items.isNotEmpty() -> {
-                        _uiState.value = SearchUiState.Results(query, snapshot.items)
+                        _uiState.value = SearchUiState.Results(query, rankSearchResultsBestMatch(with(com.rulvix.ui.util.CatalogQuality) { snapshot.items.dropGhosts() }, query))
                     }
                     !snapshot.isRefining -> {
                         if (allowCorrection && _correction.value == null) {
@@ -346,7 +346,7 @@ class SearchViewModel(
                                     .firstOrNull { it.items.isNotEmpty() || !it.isRefining }
                                 if (retry != null && retry.items.isNotEmpty()) {
                                     _correction.value = query to candidate
-                                    _uiState.value = SearchUiState.Results(candidate, retry.items)
+                                    _uiState.value = SearchUiState.Results(candidate, rankSearchResultsBestMatch(with(com.rulvix.ui.util.CatalogQuality) { retry.items.dropGhosts() }, candidate))
                                     return@collect
                                 }
                             }

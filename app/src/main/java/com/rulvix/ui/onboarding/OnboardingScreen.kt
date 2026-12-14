@@ -407,7 +407,7 @@ fun OnboardingScreen(
                         countryCode = profileCountry,
                         onCountryChange = {
                             profileCountry = it
-                            selectedRegionPresets = listOf(ContentRegionPreset.forCountry(it))
+                            selectedRegionPresets = listOf(ContentRegionPreset.GLOBAL)
                         },
                         avatarId = profileAvatarId,
                         onAvatarIdChange = { profileAvatarId = it },

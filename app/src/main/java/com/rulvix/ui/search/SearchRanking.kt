@@ -48,7 +48,8 @@ fun rankSearchResultsBestMatch(items: List<MediaItem>, query: String): List<Medi
     val normQuery = normalizeSearchText(query)
     if (normQuery.isBlank()) {
         return items.sortedWith(
-            compareByDescending<MediaItem> { if (!it.posterUrl.isNullOrBlank() && (it.rating?.toFloatOrNull() ?: 0f) > 0f) 1 else 0 }
+            compareByDescending<MediaItem> { com.rulvix.ui.util.CatalogQuality.tier(it) }
+                .thenByDescending { if (!it.posterUrl.isNullOrBlank() && (it.rating?.toFloatOrNull() ?: 0f) > 0f) 1 else 0 }
                 .thenByDescending { parseRecencyScore(it) }
                 .thenByDescending { it.rating?.toFloatOrNull() ?: 0f }
                 .thenBy { it.title.length }
@@ -70,7 +71,8 @@ fun rankSearchResultsBestMatch(items: List<MediaItem>, query: String): List<Medi
     }
 
     return items.sortedWith(
-        compareByDescending<MediaItem> { matchTier(it) }
+        compareByDescending<MediaItem> { com.rulvix.ui.util.CatalogQuality.tier(it) }
+            .thenByDescending { matchTier(it) }
             .thenByDescending { if (!it.posterUrl.isNullOrBlank() && (it.rating?.toFloatOrNull() ?: 0f) > 0f) 1 else 0 }
             .thenByDescending { parseRecencyScore(it) }
             .thenByDescending { it.rating?.toFloatOrNull() ?: 0f }
