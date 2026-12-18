@@ -4860,6 +4860,30 @@ class PlayerViewModel(
         updateSubtitleForPosition(player.currentPosition)
     }
 
+    /**
+     * One-tap subtitle sync: the viewer taps the moment someone starts speaking and the offset is set so
+     * the closest subtitle line starts exactly then (works for small drifts as well as long ones).
+     */
+    fun autoSyncSubtitleToNow() {
+        val player = exoPlayer ?: return
+        val cues = activeSubtitleCues
+        if (cues.isEmpty()) {
+            showToast("Select a subtitle first")
+            return
+        }
+        val speechStart = (player.currentPosition - SUBTITLE_TAP_REACTION_MS).coerceAtLeast(0L)
+        val guess = speechStart + _uiState.value.subtitleOffsetMs
+        val nearest = cues.minByOrNull { kotlin.math.abs(it.startMs - guess) } ?: return
+        if (kotlin.math.abs(nearest.startMs - guess) > SUBTITLE_TAP_MAX_SHIFT_MS) {
+            showToast("No subtitle line near this moment. Tap again when someone is speaking")
+            return
+        }
+        val newOffset = nearest.startMs - speechStart
+        _uiState.update { it.copy(subtitleOffsetMs = newOffset) }
+        updateSubtitleForPosition(player.currentPosition)
+        showToast("Subtitle synced ($newOffset ms)")
+    }
+
     fun resetSubtitleOffset() {
         _uiState.update { it.copy(subtitleOffsetMs = 0L) }
         val player = exoPlayer ?: return
@@ -6824,3 +6848,7 @@ internal fun resolveAccurateResolutionBadge(
     // 3. Brand-stripped word-boundary fallback (ignores "4KHDHub", "1440MB", "2kbps", etc.)
     return heightToBadge(parseResolutionHeightFromMeta(fallbackMeta))
 }
+
+
+private const val SUBTITLE_TAP_REACTION_MS = 250L
+private const val SUBTITLE_TAP_MAX_SHIFT_MS = 15_000L

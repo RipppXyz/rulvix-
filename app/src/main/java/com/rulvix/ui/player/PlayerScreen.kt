@@ -984,6 +984,7 @@ fun PlayerScreen(
                 subtitleOffsetMs = uiState.subtitleOffsetMs,
                 onAdjustSubtitleOffset = { delta -> viewModel.adjustSubtitleOffset(delta) },
                 onResetSubtitleOffset = { viewModel.resetSubtitleOffset() },
+                onAutoSyncSubtitle = { viewModel.autoSyncSubtitleToNow() },
                 isSearchingExternalSubtitles = uiState.isSearchingExternalSubtitles,
                 onSearchExternalSubtitles = { viewModel.searchExternalSubtitles() },
                 subtitleSizeSp = uiState.subtitleSizeSp,

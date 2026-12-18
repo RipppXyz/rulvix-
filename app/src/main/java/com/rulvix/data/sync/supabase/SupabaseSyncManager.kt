@@ -274,6 +274,25 @@ class SupabaseSyncManager private constructor(
     suspend fun signInWithGoogle(activity: Activity): Result<SupabaseSession> =
         Result.failure(UnsupportedOperationException("Google sign-in is not available in this build"))
 
+    /**
+     * Signs into the cloud (Supabase) with a Google ID token from Credential Manager, then pulls the
+     * account's watchlist / progress and pushes anything created locally before sign-in.
+     */
+    suspend fun signInWithGoogleIdToken(idToken: String): Result<SupabaseSession> = withContext(Dispatchers.IO) {
+        if (com.rulvix.core.BuildConfig.SUPABASE_URL.isBlank() || com.rulvix.core.BuildConfig.SUPABASE_ANON_KEY.isBlank()) {
+            return@withContext Result.failure(IllegalStateException("Cloud sync is not configured"))
+        }
+        val result = authClient.signInWithGoogleIdToken(idToken)
+        result.onSuccess { session ->
+            sessionGeneration.incrementAndGet()
+            currentSessionCache = session
+            preferencesRepository.setSupabaseSession(session)
+            preferencesRepository.setSupabaseCloudSyncEnabled(true)
+            scope.launch { triggerSafeMergeAndSync(session, mergePreExistingLocal = true) }
+        }
+        result
+    }
+
     suspend fun signOut(): Result<Unit> = withContext(Dispatchers.IO) {
         sessionGeneration.incrementAndGet()
         hasPendingDirtySync.set(false)

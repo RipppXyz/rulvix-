@@ -16,7 +16,7 @@ import com.rulvix.R
 /** Real Google Sign-In through Android Credential Manager (free). Needs the OAuth web client ID. */
 object GoogleSignIn {
     sealed class Result {
-        data class Success(val email: String, val name: String?) : Result()
+        data class Success(val email: String, val name: String?, val idToken: String) : Result()
         object Cancelled : Result()
         data class Failed(val message: String) : Result()
     }
@@ -50,7 +50,7 @@ object GoogleSignIn {
                 credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
             ) {
                 val google = GoogleIdTokenCredential.createFrom(credential.data)
-                Result.Success(google.id, google.displayName)
+                Result.Success(google.id, google.displayName, google.idToken)
             } else {
                 Result.Failed("Unexpected credential type")
             }

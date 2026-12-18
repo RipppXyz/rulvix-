@@ -124,6 +124,7 @@ fun PlayerSidePanel(
     subtitleOffsetMs: Long = 0L,
     onAdjustSubtitleOffset: (Long) -> Unit = {},
     onResetSubtitleOffset: () -> Unit = {},
+    onAutoSyncSubtitle: () -> Unit = {},
     isSearchingExternalSubtitles: Boolean = false,
     onSearchExternalSubtitles: () -> Unit = {},
     subtitleSizeSp: Int = 18,
@@ -339,6 +340,7 @@ fun PlayerSidePanel(
                                     subtitleOffsetMs = subtitleOffsetMs,
                                     onAdjustSubtitleOffset = onAdjustSubtitleOffset,
                                     onResetSubtitleOffset = onResetSubtitleOffset,
+                                    onAutoSyncSubtitle = onAutoSyncSubtitle,
                                     isSearchingExternalSubtitles = isSearchingExternalSubtitles,
                                     onSearchExternalSubtitles = onSearchExternalSubtitles
                                 )
@@ -353,7 +355,8 @@ fun PlayerSidePanel(
                                     onSelectSubtitle = onSelectSubtitle,
                                     subtitleOffsetMs = subtitleOffsetMs,
                                     onAdjustSubtitleOffset = onAdjustSubtitleOffset,
-                                    onResetSubtitleOffset = onResetSubtitleOffset
+                                    onResetSubtitleOffset = onResetSubtitleOffset,
+                                    onAutoSyncSubtitle = onAutoSyncSubtitle
                                 )
                             }
                             PlayerSidePanelType.SOURCES -> {
@@ -513,6 +516,7 @@ private fun SubtitlesOnlyTabContent(
     subtitleOffsetMs: Long,
     onAdjustSubtitleOffset: (Long) -> Unit,
     onResetSubtitleOffset: () -> Unit,
+    onAutoSyncSubtitle: () -> Unit,
     isSearchingExternalSubtitles: Boolean,
     onSearchExternalSubtitles: () -> Unit
 ) {
@@ -521,6 +525,9 @@ private fun SubtitlesOnlyTabContent(
         verticalArrangement = Arrangement.spacedBy(Dimens.spacing4),
         contentPadding = PaddingValues(bottom = Dimens.spacing24)
     ) {
+        item {
+            SubtitleAutoSyncCard(subtitleOffsetMs = subtitleOffsetMs, onAutoSync = onAutoSyncSubtitle)
+        }
         item {
             Text(
                 text = "Subtitles",
@@ -637,11 +644,13 @@ private fun SubtitlesOnlyTabContent(
                     horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8)
                 ) {
                     listOf(
-                        "-250ms" to { onAdjustSubtitleOffset(-250L) },
-                        "-50ms" to { onAdjustSubtitleOffset(-50L) },
+                        "-1s" to { onAdjustSubtitleOffset(-1000L) },
+                        "-250" to { onAdjustSubtitleOffset(-250L) },
+                        "-50" to { onAdjustSubtitleOffset(-50L) },
                         "Reset" to onResetSubtitleOffset,
-                        "+50ms" to { onAdjustSubtitleOffset(50L) },
-                        "+250ms" to { onAdjustSubtitleOffset(250L) }
+                        "+50" to { onAdjustSubtitleOffset(50L) },
+                        "+250" to { onAdjustSubtitleOffset(250L) },
+                        "+1s" to { onAdjustSubtitleOffset(1000L) }
                     ).forEach { (label, action) ->
                         Box(
                             modifier = Modifier
@@ -693,12 +702,16 @@ private fun AudioSubtitlesTabContent(
     onSelectSubtitle: (SubtitleOption) -> Unit,
     subtitleOffsetMs: Long,
     onAdjustSubtitleOffset: (Long) -> Unit,
-    onResetSubtitleOffset: () -> Unit
+    onResetSubtitleOffset: () -> Unit,
+    onAutoSyncSubtitle: () -> Unit = {}
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = Dimens.spacing24)
     ) {
+        item {
+            SubtitleAutoSyncCard(subtitleOffsetMs = subtitleOffsetMs, onAutoSync = onAutoSyncSubtitle)
+        }
         item {
             Text(
                 text = "Audio",
@@ -1555,6 +1568,47 @@ fun ResponsiveDialogueBoostControl(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+
+/** Top-of-panel card: tap the moment someone starts speaking and the subtitle snaps into sync. */
+@Composable
+private fun SubtitleAutoSyncCard(subtitleOffsetMs: Long, onAutoSync: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Dimens.spacing20, vertical = Dimens.spacing8)
+    ) {
+        Text(text = "Auto sync", style = PlayerTokens.SectionLabel)
+        Spacer(modifier = Modifier.height(Dimens.spacing4))
+        Text(
+            text = "Subtitle off by a second or more? Tap the button right when someone starts speaking and the subtitle jumps into place.",
+            style = PlayerTokens.RowTitle,
+            color = Color.White.copy(alpha = 0.7f)
+        )
+        Spacer(modifier = Modifier.height(Dimens.spacing8))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(Dimens.minTouchTarget)
+                .playerPressable(role = Role.Button, onClickLabel = "Sync subtitle now", onClick = onAutoSync),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(Dimens.chipHeight)
+                    .videoOverlayGlass(shape = PlayerTokens.RadiusPill),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (subtitleOffsetMs == 0L) "Sync now" else "Sync again (current ${subtitleOffsetMs} ms)",
+                    style = PlayerTokens.RowTitle,
+                    color = Color.White
+                )
             }
         }
     }

@@ -128,7 +128,16 @@ fun AuthFlowHost(
         if (GoogleSignIn.isConfigured(context)) {
             scope.launch {
                 when (val r = GoogleSignIn.signIn(context)) {
-                    is GoogleSignIn.Result.Success -> onGoogleEmail(r.email)
+                    is GoogleSignIn.Result.Success -> {
+                        // Best effort: link this Google login to the cloud so watchlist/progress follow the account.
+                        try {
+                            com.rulvix.data.sync.supabase.SupabaseSyncManager
+                                .getInstance(context.applicationContext)
+                                .signInWithGoogleIdToken(r.idToken)
+                        } catch (_: Throwable) {
+                        }
+                        onGoogleEmail(r.email)
+                    }
                     is GoogleSignIn.Result.Cancelled -> Unit
                     is GoogleSignIn.Result.Failed -> {
                         notice = "Google sign-in failed (" + r.message + "). Using the phone account picker instead."

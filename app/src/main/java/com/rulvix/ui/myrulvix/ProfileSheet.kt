@@ -91,6 +91,10 @@ fun ProfileSheet(
                 TextButton(onClick = {
                     confirmSignOut = false
                     scope.launch {
+                        try {
+                            com.rulvix.data.sync.supabase.SupabaseSyncManager.getInstance(appContext).signOut()
+                        } catch (_: Throwable) {
+                        }
                         com.rulvix.ui.auth.GoogleSignIn.clearState(appContext)
                         com.rulvix.ui.auth.LocalAccountStore.signOutFromApp(appContext)
                     }
