@@ -35,10 +35,14 @@ jobs:
       - name: Write local.properties
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           {
             echo "IS_SIDELOAD_BUILD=false"
             echo "TMDB_API_KEY=${TMDB_API_KEY}"
+            echo "SUPABASE_URL=${SUPABASE_URL}"
+            echo "SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}"
           } > local.properties
 
       - name: Prepare signing key (optional)
